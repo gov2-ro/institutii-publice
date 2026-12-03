@@ -82,6 +82,7 @@ OUT_DIR = ROOT / "data/consolidated"
 CURATED_WEBSITES = ROOT / "curation/websites.csv"
 CURATED_MERGES = ROOT / "curation/merges.csv"
 CURATED_TIPIZATUL = ROOT / "curation/tipizatul.csv"
+CURATED_SIRUTA = ROOT / "curation/siruta.csv"
 CURATED_ALIASES = ROOT / "curation/aliases.csv"
 CURATED_SAME_BODY = ROOT / "curation/same_body.csv"
 CURATED_IDENTITIES = ROOT / "curation/identities.csv"
@@ -1190,6 +1191,7 @@ FAMILY_HEADS = [  # (label, regex on fold()ed name, only for these categories or
     ("Stațiune de cercetare", r"^statiunea de cercetare", None),
 ]
 FAMILY_HEADS = [(label, re.compile(p), cat) for label, p, cat in FAMILY_HEADS]
+ECONOMIC_UNIT_RE = re.compile(r"\bactivitat(ea|i|e)? econom")   # "Comuna X-Activitate economica": no local-authority family
 FAMILY_ADMIN = set("al a ai ale judetului municipiului orasului comunei sectorului".split())
 
 # ---------------------------------------------------------------- state tree
@@ -1334,6 +1336,8 @@ def assign_families(records, min_members=5, min_counties=4):
         f = fold(rec["name"])
         rec["family"] = None
         for label, pat, cat in FAMILY_HEADS:
+            if cat == LOCAL and ECONOMIC_UNIT_RE.search(f):   # a fiscal subunit of the authority, not the authority
+                continue
             if (cat is None or rec["category"] == cat) and pat.search(f):
                 rec["family"] = label
                 break
@@ -2211,6 +2215,33 @@ def apply_siruta(records, index):
     return stats, review
 
 
+def apply_curated_siruta(records, index, path=None):
+    """Hand-checked codes (curation/siruta.csv: id, siruta, checked_at, evidence). A row replaces the code of the
+    seat rule, for example the city hall of Bucharest (seat in sector 5, body of UAT 179132). -> number of rows.
+    Stops on an unknown or duplicate id, or a code that is not a UAT or a sector. A missing file means no rows."""
+    path = path or CURATED_SIRUTA
+    if not path.exists():
+        return 0
+    with path.open(encoding="utf-8", newline="") as fh:
+        rows = [r for r in csv.DictReader(fh) if (r.get("id") or "").strip()]
+    by_id = {r["id"]: r for r in records}
+    codes = set(index["county_of"]) | set(index["sectors"].values()) if index else set()
+    seen = set()
+    for r in rows:
+        rid, code = r["id"].strip(), r["siruta"].strip()
+        if rid in seen:
+            raise SystemExit(f"{path}: {rid} is listed twice")
+        seen.add(rid)
+        if rid not in by_id:
+            raise SystemExit(f"{path}: {rid} matches no record")
+        if index and code not in codes:
+            raise SystemExit(f"{path}: {rid}: {code} is not a UAT or a sector code")
+        if index:
+            by_id[rid]["siruta"] = code
+    record_input("curation", path, len(rows))
+    return len(rows) if index else 0
+
+
 def write_siruta_review(path, review):
     with path.open("w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SIRUTA_REVIEW_COLS, lineterminator="\n")
@@ -2225,7 +2256,7 @@ def report_siruta(stats, indexed):
     n = stats["with_uat"]
     coded = stats["level_uat"] + stats["level_sector"]
     print(f"\nsiruta: {n} records with uat; {coded} with a code ({100.0 * coded / n:.1f} %): "
-          f"UAT level {stats['level_uat']}, sector level {stats['level_sector']}", file=sys.stderr)
+          f"UAT level {stats['level_uat']}, sector level {stats['level_sector']}; curated {stats['curated']}", file=sys.stderr)
     for reason in ("county unknown", "unmatched", "ambiguous"):
         print(f"  no code, {reason}: {stats['no_code_' + reason]} records, {stats['pairs_' + reason]} distinct pairs",
               file=sys.stderr)
@@ -2452,6 +2483,7 @@ def main():
         write_status_review(OUT_DIR / "status-review.csv", status_review)
     siruta_index = load_siruta_index()               # after every step that sets `uat` or `county`
     siruta_stats, siruta_review = apply_siruta(records, siruta_index)
+    siruta_stats["curated"] = apply_curated_siruta(records, siruta_index)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_siruta_review(OUT_DIR / "siruta-review.csv", siruta_review)
     (OUT_DIR / "institutii.json").write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")

@@ -76,5 +76,42 @@ class SirutaTest(unittest.TestCase):
         self.assertEqual(recs[0]["siruta"], "")
 
 
+
+class CuratedSirutaTest(unittest.TestCase):
+    def setUp(self):
+        self.index = c.load_siruta_index(FIXTURE)
+        self.recs = [{"id": "A4267117", "county": "Bucuresti", "uat": "Sectorul 3 al Municipiului Bucuresti"}]
+        c.apply_siruta(self.recs, self.index)
+
+    def write(self, text):
+        d = tempfile.mkdtemp()
+        p = Path(d) / "siruta.csv"
+        p.write_text("id,siruta,checked_at,evidence\n" + text, encoding="utf-8")
+        return p
+
+    def test_override(self):
+        self.assertEqual(self.recs[0]["siruta"], "179169")
+        n = c.apply_curated_siruta(self.recs, self.index, self.write("A4267117,179132,2026-12-03,x\n"))
+        self.assertEqual((n, self.recs[0]["siruta"]), (1, "179132"))
+
+    def test_errors(self):
+        for text in ("X1,179132,,\n", "A4267117,403,,\n", "A4267117,80178,,\n",
+                     "A4267117,179132,,\nA4267117,179132,,\n"):
+            with self.assertRaises(SystemExit):
+                c.apply_curated_siruta(self.recs, self.index, self.write(text))
+
+
+class EconomicUnitFamilyTest(unittest.TestCase):
+    def test_subunit_has_no_local_family(self):
+        recs = [{"id": "A1", "name": "COMUNA LIVEZILE", "category": c.LOCAL, "county": "Alba", "uat": "Comuna Livezile"},
+                {"id": "S2", "name": "Comuna Livezile-Activitate economica", "category": c.LOCAL, "county": "Alba",
+                 "uat": "Comuna Livezile"},
+                {"id": "D3", "name": "PRIMARIA MUNICIPIULUI ROMAN ACTIVITATE ECONOMICA", "category": c.LOCAL,
+                 "county": "Neamt", "uat": "Municipiul Roman"}]
+        c.assign_families(recs)
+        self.assertEqual(recs[0]["family"], "Comună")
+        self.assertNotIn(recs[1]["family"], {"Comună", "Primărie"})
+        self.assertNotIn(recs[2]["family"], {"Municipiu", "Primărie"})
+
 if __name__ == "__main__":
     unittest.main()

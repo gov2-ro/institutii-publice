@@ -1,5 +1,20 @@
 # Activity log
 
+## 2026-12-03 — curated SIRUTA override; fiscal subunits leave the local-authority families (Opus)
+
+**Done**
+- `curation/siruta.csv` (`id, siruta, checked_at, evidence`, tracked): a row replaces the code of the seat rule. One row: A4267117 (Primăria Municipiului București) → 179132. Its seat is in sector 5, so the seat rule gave 179187, and no record had 179132. Finding of ciulei-2911-2.
+- `ECONOMIC_UNIT_RE` in `assign_families`: a name with "activitate/activități economic…" gets no local-authority family (Comună, Oraș, Municipiu, Sector, Primărie...). These are separate fiscal codes of the authority (MF label "MODIFICARE PUBLICI"), not the authority.
+- 3 tests in `tests/test_siruta.py` (override, errors, subunit family).
+
+**Measured**
+- 16 records lose a family (8 Municipiu, 3 Comună, 2 Oraș, 2 Primărie, 1 Sector), for example S24004662 "Comuna Livezile-Activitate economica". No other field changes. A4267117 `siruta` 179187 → 179132. Summary: only the siruta line changes ("curated 1").
+- Now no UAT has two CIF records in the families Comună, Oraș or Municipiu (before: Livezile, 5167). 157 unit tests pass; determinism passes.
+
+**Decided**
+- Owner, 2026-12-03: a curated override, not a second column for the governed UAT. Cost of the alternative: a second meaning for consumers, for one case. The column stays "the seat", except for reviewed rows.
+- Owner, 2026-12-03: the family rule for subunits. The rule removes a family; it does not create one for the subunits.
+
 ## 2026-12-03 — `siruta` column in `institutii.csv` (Sonnet, brief `briefs/siruta-column.md`)
 
 **Done**
