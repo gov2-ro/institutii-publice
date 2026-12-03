@@ -59,7 +59,7 @@ Steps 5 and 7 read `institutii.csv`, so they use the list of the previous build.
 
 ## Sources
 
-The licence column summarises [reports/source-licences.md](reports/source-licences.md), read on 2026-11-05 and 2026-11-23 (the audit of 2026-11-23 corrects the first reading). The report holds the evidence and the limits. It is not legal advice. Rule of the owner (2026-11-23): where two texts of one source disagree, apply the strictest text and name both. The build writes the same data to `metadata.json` (`sources`, `licence_note`) from the constant `SOURCES` in `consolidate.py`. The file `NOTICE` at the repository root lists the sources in text, and `publish_pages.sh` copies it to the root of the site. The county coats of arms have their own table: `explorer/assets/steme-judete/SOURCES.csv`.
+The licence column summarises [reports/source-licences.md](reports/source-licences.md), read on 2026-11-05 and 2026-11-23 (the audit of 2026-11-23 corrects the first reading). The report holds the evidence and the limits. It is not legal advice. Rule of the owner (2026-11-23): where two texts of one source disagree, apply the strictest text and name both. The build writes the same data to `metadata.json` (`sources`, `licence_note`) from the constant `SOURCES` in `consolidate.py`. The file `NOTICE` at the repository root lists the sources in text, and `publish_pages.sh` copies it to the site as `NOTICE.txt` (https://org.gov2.ro/NOTICE.txt). The county coats of arms have their own table: `explorer/assets/steme-judete/SOURCES.csv`.
 
 | Source | Input | Script | Date of the copy | Licence | Gives | Records in the source |
 |---|---|---|---|---|---|---|
