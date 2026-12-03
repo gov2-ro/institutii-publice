@@ -40,6 +40,10 @@ licence [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The snapshot 
 rows of public bodies and companies. It skips every row of a natural person. The MF files are not in this repository. The value `listat`
 means only that the files list no dissolution of the body. It does not prove that the body is active.
 
+Attribution: the column `siruta` gives the SIRUTA code of the UAT named in `uat`. It comes from the SIRUTA classification
+(Institutul Național de Statistică), copy of `../core-assets/data/geo/siruta-2025.csv`, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The column is empty when the name does not match one UAT in the county. A code is never a county code or a village code.
+
 Attribution: the page *Despre* (`explorer/despre.html`) names every source, its licence where one is known, and the sentence that
 OGL-ROU-1.0 asks for. Keep that page current when a source changes.
 

@@ -83,6 +83,7 @@ Inputs -> `scripts/consolidate.py` -> `data/consolidated/`:
   `transparenta` (bit 64). A parent from ANAF or `curation/merges.csv` stays. An ANAF record never changes, so the roots of the state tree stay.
   A record of the category `Altele` takes the category from the new parents. The build stops on a parent cycle.
   Licence: OGL-ROU-1.0; attribution "ANAF, via Transparenta.eu".
+- **SIRUTA codes** `../core-assets/data/geo/` (`siruta-2025.csv`, `judete.csv`, `uat-aliases.csv`; not in git): the last CSV column `siruta` (JSON field `siruta`) is the SIRUTA code of the UAT in `uat` for the `county`. It is a UAT code (`NIV` 2) or a Bucharest sector code (`NIV` 3, `TIP` 6), else empty. The rule is a copy of `../ciulei/scripts/place_match.py` (rules 1 to 7) in `consolidate.py`; it never picks between two candidates. A record without `uat` gets no code. The ignored queue is `data/consolidated/siruta-review.csv` (pairs with no code). A missing file skips the column with a warning. Aliases belong to core-assets. Licence: CC BY 4.0.
 - **Curated identities** `curation/identities.csv` (tracked): `id, cif, checked_at, evidence`. A row sets the CIF of a
   record that has none (CSV column `cif_source`: `anaf`, `curation` or `seap`). The script stops on an unknown id, a
   duplicate id or CIF, a CIF that is not digits, a record that has a CIF, or a CIF of an ANAF record (use `merges.csv`).

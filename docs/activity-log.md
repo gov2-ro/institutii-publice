@@ -1,5 +1,27 @@
 # Activity log
 
+## 2026-12-03 — `siruta` column in `institutii.csv` (Sonnet, brief `briefs/siruta-column.md`)
+
+**Done**
+- Rule copy (ciulei `place_match.py`, rules 1 to 7, plus the key `sectorul N al municipiului bucuresti`) in `scripts/consolidate.py`: `load_siruta_index`, `siruta_match`, `apply_siruta`. The column `siruta` is the last CSV column and a JSON field. It runs after the MF fill and the transparenta.eu records.
+- Review file `data/consolidated/siruta-review.csv` (ignored). Summary lines on stderr. The three core-assets files are in `metadata.json` `dataset.inputs` (relative paths `../core-assets/data/geo/...`; `record_input` now uses `os.path.relpath`).
+- `tests/test_siruta.py` (6 tests) with `tests/fixtures/siruta/` (18 real rows). README, NOTICE (item 12), CLAUDE.md bullet.
+
+**Measured** (full data, 2026-12-03)
+- 28,266 records; 16,016 with `uat`; 15,633 with a code (97.6 %): UAT level 14,307, sector level 1,326. Without a code: 383 records, 183 distinct pairs, all `unmatched`. `county unknown`: 0. `ambiguous`: 0.
+- The CSV is identical to before in every old column. No record without `uat` has a code. All codes are `NIV` 2 (TIP 1, 2, 3, 4, 9) or `NIV` 3 / `TIP` 6.
+- Most unmatched pairs use the old spelling with `î` for `â` (`Tirgu Mures` 56 records, `Rimnicu Sarat`, `Sfantul Gheorghe` for `Sfantu`): alias requests for core-assets, not added here.
+- Spot check, 20 random matched records (county | uat | siruta | DENLOC); all agree: Covasna | Municipiul Sfantu Gheorghe | 63394 | MUNICIPIUL SFÂNTU GHEORGHE; Dolj | Orasul Segarcea | 70502 | ORAŞ SEGARCEA; Brasov | Municipiul Codlea | 40241 | MUNICIPIUL CODLEA; Galati | Comuna Matca | 76692 | MATCA; Sibiu | Comuna Sadu | 145471 | SADU; Arges | Municipiul Pitesti | 13169 | MUNICIPIUL PITEŞTI; Bacau | Municipiul Bacau | 20297 | MUNICIPIUL BACĂU; Mehedinti | Comuna Husnicioara | 112129 | HUSNICIOARA; Bihor | Municipiul Oradea | 26564 | MUNICIPIUL ORADEA; Dolj | Comuna Grecesti | 72819 | GRECEŞTI; Olt | Municipiul Slatina | 125347 | MUNICIPIUL SLATINA; Arges | Comuna Uda | 19392 | UDA; Brasov | Orasul Zarnesti | 40492 | ORAŞ ZĂRNEŞTI; Maramures | Comuna Ardusat | 107001 | ARDUSAT; Bucuresti | Sectorul 4 al Municipiului Bucuresti | 179178 | BUCUREŞTI SECTORUL 4; Arges | Comuna Malureni | 17049 | MĂLURENI; Bihor | Municipiul Salonta | 26975 | MUNICIPIUL SALONTA; Harghita | Comuna Siculeni | 85626 | SICULENI; Gorj | Comuna Saulesti | 81816 | SĂULEŞTI (Covasna and Sfantu Gheorghe twice in the sample).
+- 151 tests pass. `sh tests/determinism.sh`: identical CSV under two hash seeds.
+
+**Hard**
+- The build stopped at HEAD before any change: `check_absorbed_ids` ran before the transparenta.eu records existed, and the tag v0.78.0 lists 11 `T` ids. The tag was made after the previous green build. Sonnet moved the call after the transparenta.eu step (same arguments). Opus must confirm this change.
+
+**Decided / assumed**
+- Rule in `consolidate.py`, not in a new module: `build_hash` covers only `consolidate.py` and `curation/*.csv`.
+- A missing core-assets file gives a warning and an empty column. A broken file stops the build.
+- The ciulei code is a copy; no run-time import.
+
 ## 2026-11-23 — transparenta.eu: parent conflicts and bodies they lack (Opus)
 
 **Done**

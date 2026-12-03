@@ -58,6 +58,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import sys
 import unicodedata
@@ -75,6 +76,7 @@ POSTURI_CSV = ROOT / "data/posturi/employers.csv"
 SEAP_CSV = ROOT / "data/seap/authorities.csv"
 SEAP_MANIFEST = ROOT / "data/seap/manifest.json"
 STATUS_CSV = ROOT / "data/lookup/status.csv"
+SIRUTA_DIR = ROOT.parent / "core-assets/data/geo"
 TRANSPARENTA_DIR = ROOT / "data/transparenta"
 OUT_DIR = ROOT / "data/consolidated"
 CURATED_WEBSITES = ROOT / "curation/websites.csv"
@@ -114,7 +116,8 @@ def iso_utc(ts):
 def record_input(source, path, rows, **extra):
     """Remember an input file for the `dataset` block: path, size, SHA-256, mtime, data-row count."""
     data = path.read_bytes()
-    PROVENANCE.append({"source": source, "path": path.relative_to(ROOT).as_posix(), "bytes": len(data),
+    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")   # also for a sibling project: never an absolute path
+    PROVENANCE.append({"source": source, "path": rel, "bytes": len(data),
                        "sha256": hashlib.sha256(data).hexdigest(), "modified_at": iso_utc(path.stat().st_mtime),
                        "rows": rows, **extra})
 
@@ -2072,6 +2075,162 @@ def check_parent_cycles(records):
 TIER_RANK = {"exact": 0, "canonical": 1, "unit": 1, "tokens": 2, "prefix": 2, "national": 3, "elsewhere": 3}
 
 
+# ---------------------------------------------------------------- SIRUTA code of the UAT in `uat`
+# The rule is a copy of ../ciulei/scripts/place_match.py (rules 1 to 7; copied 2026-12-03), scope `uat`, always with a county.
+# Rules 8 (civia suffix) and 9 (distance) do not apply. One addition: the key `sectorul N al municipiului bucuresti`.
+# The rule never chooses between two candidates. Do not import ciulei: this file is the copy.
+# Reference: ../core-assets/data/geo/ (SIRUTA, CC BY 4.0).
+
+SIRUTA_COLS = ["SIRUTA", "DENLOC", "SIRSUP", "TIP", "NIV"]
+JUDETE_COLS = ["cod", "nume", "nume_ascii", "siruta"]
+ALIAS_COLS = ["siruta", "alias", "sursa"]
+SIRUTA_TYPE_WORDS = ("municipiul", "orasul", "oras", "comuna")
+SIRUTA_SECTOR_RE = re.compile(r"^(?:bucuresti )?sector(?:ul)? ([1-6])$|^sector(?:ul)? ([1-6]) bucuresti$"
+                              r"|^sectorul ([1-6]) al municipiului bucuresti$")
+SIRUTA_REVIEW_COLS = ["county", "uat", "records", "reason", "candidates"]
+
+
+def siruta_key(s):
+    """Rule 1."""
+    s = unicodedata.normalize("NFD", str(s))
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+def siruta_drop_first_word(k, words):
+    parts = k.split(" ", 1)
+    if len(parts) == 2 and parts[0] in words:
+        return parts[1]
+    return k
+
+
+def build_siruta_index(siruta_rows, judete, aliases):
+    """Rules 2 and 3. Return the index that siruta_match reads."""
+    counties_by_siruta = {r["siruta"].strip(): r["cod"].strip() for r in judete}
+    county_keys = {}
+    for r in judete:
+        for field in ("cod", "nume", "nume_ascii"):
+            k = siruta_key(r[field])
+            if k in county_keys and county_keys[k] != r["cod"].strip():
+                raise SystemExit(f"judete: county key {k!r} belongs to two counties")
+            county_keys[k] = r["cod"].strip()
+    names = defaultdict(dict)                      # name key -> {code: via}
+    county_of_code, sectors = {}, {}
+    for r in siruta_rows:
+        code, niv = r["SIRUTA"].strip(), r["NIV"].strip()
+        if niv == "3" and r["TIP"].strip() == "6":
+            m = re.search(r"(\d+)\s*$", r["DENLOC"])
+            if m:
+                sectors[m.group(1)] = code
+            continue
+        if niv != "2":
+            continue
+        cod = counties_by_siruta.get(r["SIRSUP"].strip())
+        if cod is None:
+            raise SystemExit(f"UAT {code} ({r['DENLOC']}) has no county in judete.csv")
+        k = siruta_key(r["DENLOC"])
+        if r["TIP"].strip() != "3":                # urban
+            k = siruta_drop_first_word(k, ("municipiul", "oras"))
+        names[k].setdefault(code, "official")
+        county_of_code[code] = cod
+    for a in aliases:
+        code = a["siruta"].strip()
+        if code not in county_of_code:
+            raise SystemExit(f"alias {a['alias']!r}: code {code} is not a NIV 2 row")
+        names[siruta_key(a["alias"])].setdefault(code, "alias")
+    return {"names": dict(names), "county_keys": county_keys, "county_of": county_of_code, "sectors": sectors}
+
+
+def siruta_match(name, county, index):
+    """Rules 3 to 7. Return (status, code, level, candidates, reason); status is matched, unmatched or ambiguous."""
+    k = siruta_drop_first_word(siruta_key(county), ("judetul", "municipiul"))
+    cc = index["county_keys"].get(k)
+    if cc is None:
+        return "unmatched", "", "", [], "county unknown"
+    k = siruta_drop_first_word(siruta_key(name), SIRUTA_TYPE_WORDS)
+    m = SIRUTA_SECTOR_RE.match(k)
+    if m:
+        n = m.group(1) or m.group(2) or m.group(3)
+        if n in index["sectors"]:
+            return "matched", index["sectors"][n], "sector", [], ""
+        return "unmatched", "", "", [], "unmatched"
+    cands = sorted((c for c in index["names"].get(k, {}) if index["county_of"][c] == cc), key=int)
+    if len(cands) == 1:
+        return "matched", cands[0], "uat", [], ""
+    if not cands:
+        return "unmatched", "", "", [], "unmatched"
+    return "unmatched", "", "", cands, "ambiguous"
+
+
+def load_siruta_index(directory=None):
+    """Read the three reference files of core-assets. A missing file gives None and a warning (the column stays empty)."""
+    directory = directory or SIRUTA_DIR
+    files = {"siruta": ("siruta-2025.csv", SIRUTA_COLS), "judete": ("judete.csv", JUDETE_COLS),
+             "aliases": ("uat-aliases.csv", ALIAS_COLS)}
+    data = {}
+    for key, (fname, cols) in files.items():
+        path = directory / fname
+        if not path.exists():
+            print(f"warning: {path} not found, siruta column left empty", file=sys.stderr)
+            return None
+        with path.open(encoding="utf-8-sig", newline="") as fh:
+            reader = csv.DictReader(fh)
+            missing = [c for c in cols if c not in (reader.fieldnames or [])]
+            if missing:
+                raise SystemExit(f"{path}: missing column(s): {', '.join(missing)}")
+            data[key] = list(reader)
+    for key, (fname, _) in files.items():
+        record_input("siruta-" + key, directory / fname, len(data[key]))
+    return build_siruta_index(data["siruta"], data["judete"], data["aliases"])
+
+
+def apply_siruta(records, index):
+    """Set `siruta` on every record. A record with no `uat` gets none. -> (stats, review rows)."""
+    stats = Counter()
+    pairs = {}                                      # (county, uat) -> [records, reason, candidates]
+    for rec in records:
+        rec["siruta"] = ""
+        if not rec.get("uat"):
+            continue
+        stats["with_uat"] += 1
+        if index is None:
+            continue
+        status, code, level, cands, reason = siruta_match(rec["uat"], rec["county"], index)
+        if status == "matched":
+            rec["siruta"] = code
+            stats["level_" + level] += 1
+            continue
+        stats["no_code_" + reason] += 1
+        pair = pairs.setdefault((rec["county"], rec["uat"]), [0, reason, cands])
+        pair[0] += 1
+    for (_, _), (_, reason, _) in pairs.items():
+        stats["pairs_" + reason] += 1
+    review = [{"county": c, "uat": u, "records": n, "reason": reason, "candidates": " | ".join(cands)}
+              for (c, u), (n, reason, cands) in pairs.items()]
+    review.sort(key=lambda r: (-r["records"], r["county"], r["uat"]))
+    return stats, review
+
+
+def write_siruta_review(path, review):
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=SIRUTA_REVIEW_COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(review)
+
+
+def report_siruta(stats, indexed):
+    if not indexed:
+        print("\nsiruta: reference files missing, column empty", file=sys.stderr)
+        return
+    n = stats["with_uat"]
+    coded = stats["level_uat"] + stats["level_sector"]
+    print(f"\nsiruta: {n} records with uat; {coded} with a code ({100.0 * coded / n:.1f} %): "
+          f"UAT level {stats['level_uat']}, sector level {stats['level_sector']}", file=sys.stderr)
+    for reason in ("county unknown", "unmatched", "ambiguous"):
+        print(f"  no code, {reason}: {stats['no_code_' + reason]} records, {stats['pairs_' + reason]} distinct pairs",
+              file=sys.stderr)
+
+
 def main():
     PROVENANCE.clear()
     anaf, registrul, roepas, declaratii = load_anaf(), load_registrul(), load_roepas(), load_declaratii()
@@ -2256,8 +2415,6 @@ def main():
     records.extend(seap_recs)
     for cui, rec in seap_linked.items():             # an S record that a CIF now links into another record
         link_trail["S" + cui] = rec["id"]
-    check_absorbed_ids(records, link_trail=link_trail, retired={"S" + r["cui"] for r, _ in seap_excl},
-                       posturi_slugs={row["slug"] for row in posturi})
     for rec in records:
         rec.pop("_cands", None)
     status_rows = load_status()
@@ -2270,6 +2427,9 @@ def main():
         tp_changed = transparenta_parents(tp, records)
         print(f"transparenta.eu: {len(tp['entities'])} entities; {len(tp_recs)} new records, "
               f"{len(tp_changed)} records with a new parent (new records not counted)", file=sys.stderr)
+    # run after the transparenta.eu records: v0.78.0 lists T ids (moved here by the siruta build; see activity log)
+    check_absorbed_ids(records, link_trail=link_trail, retired={"S" + r["cui"] for r, _ in seap_excl},
+                       posturi_slugs={row["slug"] for row in posturi})
     merge_stats["tipizatul"] = apply_curated_tipizatul(records, load_curated_tipizatul())
     assign_families(records)
     merge_stats["curated_aliases"] = apply_curated_aliases(records)
@@ -2290,7 +2450,10 @@ def main():
     status_stats, status_review = apply_status(records, status_rows, seap_last_years(seap), status_county, status_uat)
     if status_rows:
         write_status_review(OUT_DIR / "status-review.csv", status_review)
+    siruta_index = load_siruta_index()               # after every step that sets `uat` or `county`
+    siruta_stats, siruta_review = apply_siruta(records, siruta_index)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    write_siruta_review(OUT_DIR / "siruta-review.csv", siruta_review)
     (OUT_DIR / "institutii.json").write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
     write_csv(OUT_DIR / "institutii.csv", records)
     write_explorer_data(OUT_DIR, records)
@@ -2299,6 +2462,7 @@ def main():
            posturi, review, (seap, seap_linked, seap_recs, seap_excl, seap_review))
     if status_rows:
         report_status(status_stats, status_review, status_rows)
+    report_siruta(siruta_stats, siruta_index is not None)
 
 
 CSV_COLS = ["id", "name", "category", "family", "county", "uat", "address", "cif", "cif_tva", "parent_cifs",
@@ -2306,7 +2470,7 @@ CSV_COLS = ["id", "name", "category", "family", "county", "uat", "address", "cif
             "link_roepas", "link_registrul", "possible_duplicate_of", "match_candidate_cifs", "roepas_ids", "roepas_url",
             "registrul_nums", "procedures_count", "online_procedures_count", "org_units", "link_declaratii",
             "declaratii_count", "declaratii_group", "link_posturi", "posturi_slugs", "posturi_postings", "uat_source", "merged_ids", "website_source", "cif_source", "same_body_as", "aliases", "aliases_unique",
-            "status", "status_date", "status_source", "county_source", "tipizatul_name", "parent_source"]
+            "status", "status_date", "status_source", "county_source", "tipizatul_name", "parent_source", "siruta"]
 
 
 REVIEW_COLS = ["id", "name", "county", "locality", "postings", "possible_duplicate_of", "candidate_name"]

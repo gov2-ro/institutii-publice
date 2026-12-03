@@ -478,7 +478,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Inbox from uat.gov2.ro
 <!-- uat:siruta-column -->
-- [ ] Add a `siruta` column (UAT level, a string) to `data/consolidated/institutii.csv`. Request from uat.gov2.ro (owner decision, 2026-11-29).
+- [~] Built 2026-12-03 (Sonnet, brief `briefs/siruta-column.md`); Opus review, commit and answer to ciulei-2911-2 are open. Add a `siruta` column (UAT level, a string) to `data/consolidated/institutii.csv`. Request from uat.gov2.ro (owner decision, 2026-11-29).
       Reason: uat.gov2.ro shows the institutions of each UAT, and it does not match names itself (the lead-project rule of ciulei).
       Today the file has no SIRUTA code. 16,016 of 28,266 records name their UAT as text in `uat`; the rest have none (measured 2026-11-29).
       Source of the codes: the official SIRUTA list, for example `../core-assets/data/geo/siruta-2025.csv` (CC BY 4.0). uat.gov2.ro uses the edition "SIRUTA_s1 2026".

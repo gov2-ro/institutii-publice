@@ -46,3 +46,5 @@ The same data is in metadata.json (keys "sources" and "licence_note").
     The terms of Transparenta.eu say that open data follows the licence of its source. Source: ANAF, via Transparenta.eu.
     Changes: some records and parents added by a rule. The name, address and county of a new record come from Transparenta.eu.
     A lookup in the ANAF PlatitorTvaRest service only confirms that a new record is active; no field of that service is published.
+12. SIRUTA classification (INS), through core-assets (siruta-2025.csv, judete.csv, uat-aliases.csv). CC BY 4.0.
+   Changes: the code of the UAT is matched to the text in `uat` and written to the column `siruta`.
