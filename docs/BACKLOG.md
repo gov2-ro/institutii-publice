@@ -158,6 +158,9 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [ ] 3 ANAF UAT roots and 13 locality labels still have no map shape (`explorer.mapJoin()`): Berzasca, Simnihaiul
       de Cimpie, Vartoapele, "Stefanesti Stefanesti", "Municipiul Orsova - Mehedinti", Abramut (absent from the
       LAU file). A SIRUTA join would remove the name matching; the map files carry SIRUTA in `s`.
+- [ ] Map join by SIRUTA: add a `siruta` key to `rows.json` and join the UAT map on `s` instead of the name. Needs an explorer change (owner). From the `siruta` column (2026-12-03).
+- [ ] SIRUTA follow-ups (2026-12-03): (1) rebuild after core-assets adds the old-spelling aliases (Tirgu Mures, Sfantul Gheorghe...; ciulei request § 3) and measure the 383 records without a code again;
+      (2) about 12,250 records have no `uat`, so no code: a code from the address or the name is possible; (3) compare the codes with the edition SIRUTA_s1 2026 of uat.gov2.ro when core-assets has it.
 - [ ] Confirm the origin and licence of `ro_admin_lau_simplified_polygon.geojson` (copied from the owner's
       `GIS/api-places-search`). Record it in "Despre date".
 - [-] ANAF UAT root names look wrong for two sector CIFs. Dropped: `4192545` JUDETUL ILFOV and `4267117` MUNICIPIUL
@@ -478,7 +481,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Inbox from uat.gov2.ro
 <!-- uat:siruta-column -->
-- [x] Built 2026-12-03 (brief `briefs/siruta-column.md`, v0.82.0); 15,633 of 16,016 records have a code. Not published yet: tell ciulei-2911-2 first. Record page URL: `https://org.gov2.ro/#id=<id>`. Add a `siruta` column (UAT level, a string) to `data/consolidated/institutii.csv`. Request from uat.gov2.ro (owner decision, 2026-11-29).
+- [x] Built 2026-12-03 (brief `briefs/siruta-column.md`, v0.82.0); 15,633 of 16,016 records have a code. Published 2026-12-03 (v0.83.0, with the PMB override in `curation/siruta.csv`). Record page URL: `https://org.gov2.ro/#id=<id>`. Add a `siruta` column (UAT level, a string) to `data/consolidated/institutii.csv`. Request from uat.gov2.ro (owner decision, 2026-11-29).
       Reason: uat.gov2.ro shows the institutions of each UAT, and it does not match names itself (the lead-project rule of ciulei).
       Today the file has no SIRUTA code. 16,016 of 28,266 records name their UAT as text in `uat`; the rest have none (measured 2026-11-29).
       Source of the codes: the official SIRUTA list, for example `../core-assets/data/geo/siruta-2025.csv` (CC BY 4.0). uat.gov2.ro uses the edition "SIRUTA_s1 2026".
