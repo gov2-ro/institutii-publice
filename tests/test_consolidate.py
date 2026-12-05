@@ -372,6 +372,26 @@ class AbsorbedIds(unittest.TestCase):
             c.apply_curated_merges([keep], [{"id": "Pgone", "kind": "merge", "target_id": "A404", "new_name": ""}])
 
 
+class DeferredMerges(unittest.TestCase):
+    def recs(self):
+        mk = lambda i, **k: {"id": i, "name": "x", "sources": ["roepas"], "link": {}, "category": "Altele", "cif": None, **k}
+        return [mk("R1")]
+
+    def test_s_target_waits_for_the_second_pass(self):
+        curated = [{"id": "R1", "kind": "merge", "target_id": "S9", "checked_at": "", "evidence": "", "new_name": ""}]
+        recs, deferred = self.recs(), []
+        stats = c.apply_curated_merges(recs, curated, None, deferred)
+        self.assertEqual((stats["deferred"], len(deferred), [r["id"] for r in recs]), (1, 1, ["R1"]))
+        recs.append({"id": "S9", "name": "x", "sources": ["seap"], "link": {}, "category": "Altele", "cif": "9"})
+        stats = c.apply_curated_merges(recs, deferred, None)
+        self.assertEqual(([r["id"] for r in recs], stats["merge"], recs[0]["merged_ids"]), (["S9"], 1, ["R1"]))
+
+    def test_missing_s_target_in_the_second_pass_stops(self):
+        curated = [{"id": "R1", "kind": "merge", "target_id": "S9", "checked_at": "", "evidence": "", "new_name": ""}]
+        with self.assertRaises(SystemExit):
+            c.apply_curated_merges(self.recs(), curated, None)
+
+
 class CuratedAliases(unittest.TestCase):
 
     def test_rows_reach_aliases_by_survivor(self):

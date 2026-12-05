@@ -273,7 +273,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [-] Run `lookup_status.py` for the 16 CIFs that left the ANAF list of 01.11.2026 (`S` records now, no MF status). Dropped 2026-12-05:
       the newest MF release on data.gov.ro is the July 2026 update (snapshot 2026-06-11), older than the ANAF change. It cannot show
       a November closure. Run `lookup_status.py` again when MF publishes a newer release. The MF files are on geana only (not on DCx2).
-- [ ] **Regression of the ANAF list of 01.11.2026 (ciulei report, 2026-12-05).** Source rows that linked to an ANAF record by
+- [x] **Regression of the ANAF list of 01.11.2026 (ciulei report, 2026-12-05).** Done 2026-12-05 (brief `briefs/anaf-relink-and-cnsp.md`): `scripts/anaf_list_diff.py --write` added 25 `former_name` aliases and 19 merge rows; all 9 posturi slugs and both ANI cases link again. Original report: Source rows that linked to an ANAF record by
       name lose the link when ANAF renames or drops the record. The posturi slugs lost: 9 (8 gained). ANI rows lose links too
       (A4400816 and A17803896 lost `declaratii`). (a) Rename: A17803896 `SCOALA GIMNAZIALA` to `SCOALA PRIMARA RAU SADULUI`;
       A4400816 `SCOALA PROFESIONALA SPECIALA...` to `LICEUL TEHOLOGIC SPECIAL...` (ANAF typo). (b) Drop: A40219248, A16002024,
@@ -499,7 +499,8 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Inbox from ciulei: CNSP links
 <!-- ciulei:cnsp-links -->
-- [ ] Waits for owner: start the CNSP link work? Request of ciulei (2026-12-05, relayed for pax): link the 568 CNSP institutions
+- [x] Built 2026-12-05 (brief `briefs/anaf-relink-and-cnsp.md`, not committed yet): 386 of 564 rows link (195 exact, 157 `record`); see the activity log. Tell ciulei after the next publish.
+      Request of ciulei (2026-12-05, relayed for pax): link the 568 CNSP institutions
       (serviciipublice.gov.ro) to org records, for the servpub1 crosswalk (ciulei XW-11).
       Full request: `../ciulei/docs/consolidation/requests/institutii-publice.md` § 1 (ciulei 62d5b18).
       Input, read only: `~/xdev/g2/serviciipublice.gov2.ro/data/institutions.csv` (568 rows, no CUI, central bodies and county branches).

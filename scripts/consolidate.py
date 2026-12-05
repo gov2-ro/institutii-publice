@@ -75,6 +75,7 @@ ROEPAS_JSON = ROOT / "data/roepas/institutii.json"
 DECLARATII_DIR = ROOT / "data/declaratii-integritate"
 DECLARATII_MERGED = DECLARATII_DIR / "declaratii.csv"
 POSTURI_CSV = ROOT / "data/posturi/employers.csv"
+CNSP_CSV = ROOT / "data/cnsp/institutions.csv"
 SEAP_CSV = ROOT / "data/seap/authorities.csv"
 SEAP_MANIFEST = ROOT / "data/seap/manifest.json"
 STATUS_CSV = ROOT / "data/lookup/status.csv"
@@ -379,6 +380,9 @@ def absorb(keep, rec, how):
         for k in ("declaratii_count", "declaratii_group", "declaratii_by_county"):
             if keep.get(k) in (None, "", []):
                 keep[k] = rec.get(k)
+    if rec.get("cnsp_ids"):
+        keep["cnsp_ids"] = sorted({*keep.get("cnsp_ids", []), *rec["cnsp_ids"]}, key=int)
+        keep["link_cnsp"] = min(filter(None, (keep.get("link_cnsp"), rec.get("link_cnsp"))), key=TIER_RANK.get)
     if "posturi" in rec["sources"]:
         keep["posturi_slugs"] = sorted({*keep.get("posturi_slugs", []), *rec.get("posturi_slugs", [])})
         keep["posturi_postings"] = (keep.get("posturi_postings") or 0) + (rec.get("posturi_postings") or 0)
@@ -390,9 +394,11 @@ def absorb(keep, rec, how):
     keep["merged_ids"] = list(dict.fromkeys([*keep.get("merged_ids", []), rec["id"], *rec.get("merged_ids", [])]))
 
 
-def apply_curated_merges(records, curated, linked=None):
+def apply_curated_merges(records, curated, linked=None, defer=None):
     """Apply curation/merges.csv. Stops on an unknown id, except a P (posturi) id: the row is skipped with a warning. A row whose id a tier or a curated alias now links into
-    an ANAF record (`linked`, the link trail) has nothing left to merge: it counts as `redundant`. -> stats."""
+    an ANAF record (`linked`, the link trail) has nothing left to merge: it counts as `redundant`. A `merge` row whose target id starts
+    with `S` and does not exist yet (the SEAP records come later) is appended to the list `defer`, when one is given; the caller runs it
+    again after the SEAP step (without `defer`, a missing target stops the build). -> stats."""
     by_id = {r["id"]: r for r in records}
     for r in records:                       # a row may name an id that an earlier merge absorbed: use its survivor
         for m in r.get("merged_ids", []):
@@ -413,6 +419,10 @@ def apply_curated_merges(records, curated, linked=None):
             continue
         if not rec and c["kind"] == "merge" and c["id"] in (linked or {}):
             stats["redundant"] += 1
+            continue
+        if rec and not target and defer is not None and c["kind"] == "merge" and c["target_id"].startswith("S"):
+            defer.append(c)
+            stats["deferred"] += 1
             continue
         if not rec or not target:
             gone = [i for i, r in ((c["id"], rec), (c["target_id"], target)) if not r]
@@ -1082,6 +1092,108 @@ def link_fallbacks(linker, name):
     if i is not None:
         return "elsewhere", [i], 1.0, linker.anaf[i]["_ck"], []
     return None
+
+
+CNSP_PREFIX = re.compile(r"^[A-Z]{2,6}\s*-\s*")      # "MF-Agentia Nationala de Administrare Fiscala": the prefix names the parent
+CNSP_REVIEW_COLS = ["id", "name", "reason", "candidate_cifs", "candidate_tier"]
+
+
+def load_cnsp(path=None):
+    """The CNSP institutions of serviciipublice.gov.ro (id, name, parent_name, is_placeholder, ...). A missing file gives
+    no rows (the input is not in git). Stops on an empty or duplicate id."""
+    path = path or CNSP_CSV
+    if not path.exists():
+        print(f"warning: {path} not found, CNSP source skipped", file=sys.stderr)
+        return []
+    with path.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    ids = Counter(r["id"] for r in rows)
+    dup = sorted(i for i, n in ids.items() if n > 1)
+    if dup or any(not r["id"] or not squash(r["name"]) for r in rows):
+        raise SystemExit(f"{path}: empty or duplicate id or name: {dup[:5]}")
+    record_input("cnsp", path, len(rows))
+    return rows
+
+
+def cnsp_link_name(name):
+    """The name of a CNSP row without the leading ministry abbreviation."""
+    n = squash(name)
+    return CNSP_PREFIX.sub("", n).strip() or n
+
+
+def cnsp_county(linker, name, parent_name):
+    """-> (folded county, True when the name or the parent name gives it). The default is Bucuresti."""
+    in_name, in_parent = linker.geo(fold(name)), linker.geo(fold(parent_name or ""))
+    if len(in_name) == 1:
+        return next(iter(in_name)), True
+    if len(in_parent) == 1 and not in_name:
+        return next(iter(in_parent)), True
+    return "bucuresti", False
+
+
+def link_cnsp(linker, name, parent_name):
+    """Link a CNSP institution to an ANAF row. -> (tier, idx, score, cands), as Linker.link.
+    The county is the one county named in the name (a county branch), else the one named in the parent name, else
+    Bucharest; the tier `tokens` is not accepted in that default county ("tokens in default county", a review row). A name that does not link there gets the fallbacks of ANI (`link_fallbacks`), except a county branch:
+    "Agentia pentru Protectia Mediului Alba" is not the agency of another county. No prefix tier."""
+    name = cnsp_link_name(name)
+    county, given = cnsp_county(linker, name, parent_name)
+    tier, idx, score, cands = linker.link(county, name)
+    if tier == "tokens" and not given:           # a town with no county word: the default county is a guess
+        return "tokens in default county", idx, score, linker.cands([(idx[0], score)], "tokens")
+    if tier not in TIER_RANK and tier != "ambiguous" and not linker.geo(fold(name)):
+        found = link_fallbacks(linker, name)
+        if found:
+            tier, idx, score, _, cands = found
+    return tier, idx, score, cands
+
+
+def link_cnsp_records(linker, review, records):
+    """The last CNSP pass, after all merges. A row of `review` with the reason `no candidate`, `weak candidate` or `tokens in
+    default county` links to the one record whose folded name or folded alias equals the folded CNSP name (prefix removed): in
+    the CNSP county when the name or the parent name gives one, else among all records. Tier `record`. Changes `records` and
+    `review` (the linked rows leave it). -> Counter of the record kinds (first letter of the id)."""
+    index = defaultdict(set)
+    by_id = {r["id"]: r for r in records}
+    for r in records:
+        for n in [r["name"], *r.get("aliases", [])]:
+            if fold(n):
+                index[fold(n)].add(r["id"])
+    kinds, keep = Counter(), []
+    for item in review:
+        row, why, cands = item
+        if why not in ("no candidate", "weak candidate", "tokens in default county"):
+            keep.append(item)
+            continue
+        name = cnsp_link_name(row["name"])
+        county, given = cnsp_county(linker, name, row.get("parent_name"))
+        ids = [i for i in index.get(fold(name), ()) if not given or fold(by_id[i]["county"] or "") == county]
+        if len(ids) != 1:
+            keep.append(item)
+            continue
+        rec = by_id[ids[0]]
+        rec["cnsp_ids"] = sorted({*rec.get("cnsp_ids", []), row["id"]}, key=int)
+        rec["link_cnsp"] = min(filter(None, (rec.get("link_cnsp"), "record")), key=TIER_RANK.get)
+        kinds[rec["id"][0]] += 1
+    review[:] = keep
+    return kinds
+
+
+def link_cnsp_rows(linker, rows):
+    """Link every CNSP row -> ({ANAF index: [(tier, row)]}, review [(row, reason, candidates)]). A placeholder row and a row
+    with no single ANAF row stay out of the links; each row is in one list at most."""
+    links, review = defaultdict(list), []
+    for row in rows:
+        if row.get("is_placeholder") == "True":
+            review.append((row, "placeholder", []))
+            continue
+        tier, idx, score, cands = link_cnsp(linker, row["name"], row.get("parent_name"))
+        if tier in TIER_RANK:
+            links[idx[0]].append((tier, row))
+        else:
+            review.append((row, {"ambiguous": "tie", "weak": "weak candidate",
+                                      "tokens in default county": tier}.get(tier, "no candidate"), cands))
+    return links, review
 
 
 # ---------------------------------------------------------------- categories
@@ -2109,7 +2221,8 @@ def check_parent_cycles(records):
                 stack.append((nxt, iter(sorted(parents.get(nxt, ())))))
 
 
-TIER_RANK = {"exact": 0, "canonical": 1, "unit": 1, "tokens": 2, "prefix": 2, "national": 3, "elsewhere": 3}
+TIER_RANK = {"exact": 0, "canonical": 1, "unit": 1, "tokens": 2, "prefix": 2, "national": 3, "elsewhere": 3,
+             "record": 4}      # `record`: the last CNSP pass (name or alias of a record of the build)
 
 
 # ---------------------------------------------------------------- SIRUTA code of the UAT in `uat`
@@ -2460,6 +2573,7 @@ def main():
     PROVENANCE.clear()
     anaf, registrul, roepas, declaratii = load_anaf(), load_registrul(), load_roepas(), load_declaratii()
     posturi = load_posturi()
+    cnsp = load_cnsp()
     curated = load_curated_websites()
     print(f"sources: anaf={len(anaf)} registrul={len(registrul)} roepas={len(roepas)} "
           f"declaratii={len(declaratii)} posturi={len(posturi)}", file=sys.stderr)
@@ -2481,7 +2595,8 @@ def main():
 
     link_trail = {}              # id a source row would have had as a record -> id of the ANAF record it joined
     links = {"roepas": defaultdict(list), "registrul": defaultdict(list), "declaratii": defaultdict(list),
-             "posturi": defaultdict(list)}
+             "posturi": defaultdict(list),
+             "cnsp": {}}
     standalone = {"roepas": [], "registrul": [], "declaratii": [], "posturi": []}
     for src, rows in (("roepas", roepas), ("registrul", registrul)):
         for row in rows:
@@ -2505,6 +2620,7 @@ def main():
             link_trail["P" + row["slug"]] = "A" + anaf[idx[0]]["cif"]
         else:
             standalone["posturi"].append((tier, idx, score, row, cands))
+    links["cnsp"], cnsp_review = link_cnsp_rows(linker, cnsp)
     county_re = re.compile(r"\b(" + "|".join(sorted(county_display, key=len, reverse=True)) + r")\b")
     aggregate, labels = [], umbrella_labels(declaratii)
     spread = Counter(fold(r["name"]) for r in declaratii)
@@ -2567,6 +2683,10 @@ def main():
             rec["link"]["posturi"] = min((t for t, _ in pos), key=TIER_RANK.get)
             rec["posturi_slugs"] = [r["slug"] for _, r in pos]
             rec["posturi_postings"] = sum(r["postings"] for _, r in pos)
+        cn = links["cnsp"].get(i, [])
+        if cn:
+            rec["cnsp_ids"] = sorted((r["id"] for _, r in cn), key=int)
+            rec["link_cnsp"] = min((t for t, _ in cn), key=TIER_RANK.get)
         records.append(rec)
 
     def standalone_link(cands):
@@ -2620,7 +2740,8 @@ def main():
     merge_stats["groups"].update(national_stats["groups"])
     merge_stats["national"] = sum(national_stats["groups"].values())
     merge_stats["loose"] = merge_loose_names(records)
-    merge_stats["curated"] = apply_curated_merges(records, load_curated_merges(), link_trail)
+    deferred_merges = []
+    merge_stats["curated"] = apply_curated_merges(records, load_curated_merges(), link_trail, deferred_merges)
     merge_stats["sector_names"] = strip_sector_suffix(records)
     check_aliases(records)
     merge_stats["same_body"] = apply_same_body(records)
@@ -2638,6 +2759,7 @@ def main():
         write_seap_pairs(OUT_DIR / "seap-pairs.csv", seap_pairs_rows)
         print(f"seap-pairs.csv: {Counter(x['kind'] for x in seap_pairs_rows)}", file=sys.stderr)
     records.extend(seap_recs)
+    merge_stats["curated"].update(apply_curated_merges(records, deferred_merges, link_trail))
     for cui, rec in seap_linked.items():             # an S record that a CIF now links into another record
         link_trail["S" + cui] = rec["id"]
     for rec in records:
@@ -2680,12 +2802,16 @@ def main():
     siruta_stats["curated"] = apply_curated_siruta(records, siruta_index)
     uat_stats, uat_review = apply_uat_from_name(records, siruta_index, status_rows)
     siruta_review = siruta_review + uat_review
+    cnsp_kinds = link_cnsp_records(linker, cnsp_review, records)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_siruta_review(OUT_DIR / "siruta-review.csv", siruta_review)
     (OUT_DIR / "institutii.json").write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
     write_csv(OUT_DIR / "institutii.csv", records)
     write_explorer_data(OUT_DIR, records)
     review = write_posturi_review(OUT_DIR / "posturi-review.csv", records, by_cif)
+    if cnsp:
+        write_cnsp_review(OUT_DIR / "cnsp-review.csv", cnsp_review)
+        report_cnsp(cnsp, links["cnsp"], cnsp_review, cnsp_kinds)
     report(records, anaf, links, standalone, declaratii, aggregate, merge_stats, sector_stats, curation_stats,
            posturi, review, (seap, seap_linked, seap_recs, seap_excl, seap_review))
     if status_rows:
@@ -2699,7 +2825,7 @@ CSV_COLS = ["id", "name", "category", "family", "county", "uat", "address", "cif
             "link_roepas", "link_registrul", "possible_duplicate_of", "match_candidate_cifs", "roepas_ids", "roepas_url",
             "registrul_nums", "procedures_count", "online_procedures_count", "org_units", "link_declaratii",
             "declaratii_count", "declaratii_group", "link_posturi", "posturi_slugs", "posturi_postings", "uat_source", "merged_ids", "website_source", "cif_source", "same_body_as", "aliases", "aliases_unique",
-            "status", "status_date", "status_source", "county_source", "tipizatul_name", "parent_source", "siruta"]
+            "status", "status_date", "status_source", "county_source", "tipizatul_name", "parent_source", "siruta", "cnsp_ids", "link_cnsp"]
 
 
 REVIEW_COLS = ["id", "name", "county", "locality", "postings", "possible_duplicate_of", "candidate_name"]
@@ -2722,6 +2848,25 @@ def write_posturi_review(path, records, by_cif):
         w.writeheader()
         w.writerows(rows)
     return rows
+
+
+def write_cnsp_review(path, review):
+    """The queue of CNSP rows with no link: id, name, reason (placeholder, tie, weak candidate, no candidate), the candidate
+    CIFs and the tier of the best candidate. A person or an agent reads it; nothing reads it back."""
+    rows = [{"id": r["id"], "name": r["name"], "reason": why, "candidate_cifs": " | ".join(c["cif"] for c in cands),
+             "candidate_tier": cands[0]["tier"] if cands else ""} for r, why, cands in review]
+    rows.sort(key=lambda x: (x["reason"], int(x["id"])))
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=CNSP_REVIEW_COLS)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def report_cnsp(cnsp, links, review, kinds=None):
+    """Summary line of the CNSP source: rows, links by tier, the unlinked by reason."""
+    tiers = Counter(t for v in links.values() for t, _ in v)
+    print(f"CNSP: {len(cnsp)} rows; linked {sum(tiers.values())} onto {len(links)} records by tier {dict(tiers)}; "
+          f"not linked {len(review)}: {dict(Counter(why for _, why, _ in review))}; last pass `record`: {dict(kinds or {})}", file=sys.stderr)
 
 
 def write_csv(path, records):
@@ -2805,6 +2950,10 @@ SOURCES = [
     {"id": "posturi", "name": "posturi.gov.ro", "publisher": "Guvernul României",
      "licence": "terms not readable on 2026-11-05 and 2026-11-23", "url": "https://posturi.gov.ro/",
      "copy_date": "2026-11-23", "changes": "Employer name, county, locality and number of postings only."},
+    {"id": "cnsp", "name": "Catalogul Național al Serviciilor Publice", "publisher": "Autoritatea pentru Digitalizarea României",
+     "licence": "No licence or terms found on 2026-12-05 (site footer: © 2026 Autoritatea pentru Digitalizarea României)",
+     "url": "https://serviciipublice.gov.ro", "copy_date": "2026-12-05",
+     "changes": "Only the institution id, linked by name; no content of the catalogue."},
     {"id": "maps", "name": "Limite administrative UAT", "publisher": "geo-spatial.org, from ANCPI data",
      "licence": "CC BY-SA 4.0 (page footer of geo-spatial.org; applied, the stricter text); CC BY 4.0 (catalogue record, edition 2025-05-05)",
      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",

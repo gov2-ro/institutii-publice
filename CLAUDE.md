@@ -11,6 +11,7 @@ Names, comments and UI text mix Romanian and English; the explorer UI is Romania
 No linter or build step. A few scripts, a static page and standard-library tests. The run order and all checks are in `docs/pipeline.md`:
 
     python3 scripts/check_anaf_list.py [--download]   # newer ANAF list on data.gov.ro? (stdlib; 1 API call; exit 1 = newer list)
+    uv run scripts/anaf_list_diff.py OLD NEW [--release TAG] [--write]   # after a new ANAF list: diff, `former_name` aliases for renamed CIFs (xlrd)
     uv run scripts/consolidate.py              # rebuild data/consolidated/ (needs openpyxl and xlrd; inline uv script deps)
     uv run scripts/extract_seap.py [--dump DIR] [--trust ID]  # SEAP dump -> data/seap/ (openpyxl, xlrd; minutes)
     python3 scripts/scrape_roepas.py [--workers 4] [--limit N]   # re-scrape roepas.ro -> data/roepas/ (requests, lxml)
@@ -44,6 +45,9 @@ Inputs -> `scripts/consolidate.py` -> `data/consolidated/`:
   A linked row adds `posturi` to `sources` and its slugs to `posturi_slugs` (JSON `ps`; `posturi_postings`, `pp`).
   Standalone id `P<slug>`. Unlinked rows with the same county and name share one record. The review queue is
   `data/consolidated/posturi-review.csv`. A missing input file skips the source with a warning.
+- **CNSP institutions** `data/cnsp/institutions.csv` (`id, name, type, parent_id, services_count, url, parent_name, is_placeholder`), a copy of
+  `serviciipublice.gov2.ro/data/institutions.csv` (read only there). Linked to ANAF records only (`link_cnsp`; tiers `exact`, `canonical`, `unit`,
+  `tokens` (not in the default county Bucuresti), and the ANI fallbacks `national`, `elsewhere` for a name with no county word; no `prefix`). A last pass after all merges (`link_cnsp_records`) links a row that is still unlinked to the one record whose name or alias equals the name (tier `record`; in the county of the name or parent name if one is named). A leading ministry abbreviation (`MF-`) is removed. County: named in the name, else in `parent_name`, else Bucuresti. A placeholder row, a tie, a weak candidate or a `tokens in default county` row links nothing and goes to `data/consolidated/cnsp-review.csv`. No new records. CSV columns `cnsp_ids` (` | `) and `link_cnsp` (best tier), last in the file; also in `institutii.json`; not in `rows.json` and not in `sources`. A missing file skips the source with a warning.
 - **SEAP contracting authorities** `data/seap/authorities.csv` (`cui, name, names, first_seen, last_seen, rows,
   report_types, tip_autoritate, tip_activitate, locality, county`), made by `scripts/extract_seap.py` from the
   data.gov.ro "Achiziții publice" dump (default `/Volumes/geana/NAS-devbox/gov2/data.gov.ro-adr-achizitii-publice-dump`).
@@ -130,7 +134,7 @@ Git: `.gitignore` excludes `data/*` except `data/consolidated/institutii.csv`, s
   fallbacks try a county named in the text, then Bucharest bodies (`national`), then a unique name anywhere
   (`elsewhere`). Local kinds (`DECL_LOCAL_KIND`: schools, clubs...) skip those fallbacks. Tuning knobs:
   `DECL_SPREAD`, `DECL_MIN_COUNT`.
-- **Curated aliases** `curation/aliases.csv`: the linker reads the reviewed rows of `A` ids as exact names, and a `former_name` row also as a canonical name. `apply_curated_aliases` copies every reviewed row (any id kind) into `aliases` of the surviving record, so the explorer search finds it.
+- **Curated aliases** `curation/aliases.csv`: the linker reads the reviewed rows of `A` ids as exact names, and a `former_name` row also as a canonical name. `apply_curated_aliases` copies every reviewed row (any id kind) into `aliases` of the surviving record, so the explorer search finds it. `scripts/anaf_list_diff.py --write` adds one `former_name` row for each CIF that a new ANAF list renames, and `curation/merges.csv` rows for the new source-only records of renamed or dropped CIFs. A `merge` row with an `S` target runs after the SEAP step (a second pass).
 - **Categories**: `RULES` (ordered regexes on folded names, first match wins), falling back to `ANCESTOR_HINTS`
   on parent names. Category labels are Romanian with diacritics.
 - **Families**: curated `FAMILY_HEADS` first, then "network families" (name minus county/locality words shared

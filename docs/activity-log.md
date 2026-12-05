@@ -1,5 +1,29 @@
 # Activity log
 
+## 2026-12-05 — Keep links across ANAF list changes; link the CNSP institutions (Sonnet, brief `briefs/anaf-relink-and-cnsp.md`)
+
+**Done**
+- Part A. `scripts/anaf_list_diff.py OLD NEW [--release TAG] [--write]`: diff of two lists, alias rows for renamed CIFs, merge rows for new source-only records of renamed or dropped CIFs. Tests: `tests/test_anaf_list_diff.py` (10).
+- Part A. 01.10 to 01.11: 16 added, 16 dropped, 30 renamed, 35 address, 33 `cif_tva`, 9 parent and 2 UAT changes. `--write` added 25 `former_name` rows to `curation/aliases.csv`. It skipped 5 renames: 4 fold to the new name, 1 (`COMUNA BIRA`) is in the file.
+- Part B. `load_cnsp`, `link_cnsp_rows`, `link_cnsp`, `write_cnsp_review`, `report_cnsp` in `consolidate.py`; the columns `cnsp_ids`, `link_cnsp` (last two of the CSV). Input copy `data/cnsp/institutions.csv` (ignored). Tests: `tests/test_cnsp.py` (11). `apply_curated_merges` takes `defer`; a second pass runs after the SEAP step. `SOURCES` entry `cnsp`.
+- `pipeline.md` (step 0a, input row, step 2a, queue), `CLAUDE.md`, `BACKLOG.md`, `external-lookups.md`.
+
+**Measured** (against the build of v0.90.1; 28,301 records)
+- Part A: 28,270 records (31 fewer). 25 alias rows and 19 merge rows written (15 `D`/`G`/`P` records into `S<cif>` after the SEAP step, 4 into `A<cif>`: `D49805149`, `D5b6f78d5`, `D8b169a95`, `Pscoala-profesionala-speciala-...-bucuresti`).
+- All 9 posturi slugs of ciulei link again. Both ANI cases link again (A17803896 `exact`, A4400816 `curation`, 5 declarations).
+- Part B, first pass (ANAF rows only): 229 rows link to 215 records (`exact` 194, `elsewhere` 18, `tokens` 14, `canonical` 2, `unit` 1). `tokens in default county` takes 11 `tokens` links away: 6 go to the review queue (3 of them were right: CENAFER, Scoala Militara de Maistri, Casa de pensii sectoriala), 5 link by the last pass. The 4 wrong links and the doubtful one are gone: 2657 and 2643 now link to the right records (`record`), 2645, 2476 and 2417 are in the queue.
+- Part B, last pass (`record`): 157 rows. By kind: G 52, D 46, A 23, R 22, P 10, S 4. Example: `Agentia pentru Protectia Mediului Bacau` to `G04226`, `Uniunea Nationala a Barourilor din Romania` to `S4315974`, `Clubul Sportiv Orasenesc Sinaia` to `A13136439`.
+- Part B total: 386 of 564 rows (ciulei: 340 one record, 35 several, 193 none, with 4 placeholders in the 193). 178 unlinked, 2 ties. 148 no candidate, 22 weak, 6 default-county `tokens`. `cnsp-review.csv`: 182 rows.
+- 198 tests pass. `tests/determinism.sh`: identical CSV under two seeds.
+
+**Hard**
+- A `merge` row with an `S` target stopped the build: the merges ran before the SEAP step. Fix: a deferred second pass (tests: `DeferredMerges`).
+- A rename that linked by `tokens` loses the link, as an alias is exact or canonical only. Fix by rows, not by a rule: the script merges the new source-only records into the renamed record (reads the release ids for R, G, P; an old-list `Linker` for D).
+
+**Decided** (Opus, 2026-12-05)
+- A former ANAF name is a curated alias, by rule, in the tracked file. A `merge` row with an `S` target waits for the SEAP step. `tokens` is not accepted for a CNSP row in the default county. A last CNSP pass links by exact name or alias of one record (any kind), tier `record`. `SOURCES` has the entry `cnsp` (no licence found).
+- The Despre page lists no `SOURCES`; `metadata.json` `sources` carries the entry. `NOTICE` is not changed (the owner decides the text).
+
 ## 2026-12-05 — Opus review of the ANAF list update: three rule decisions, build accepted
 
 **Done**

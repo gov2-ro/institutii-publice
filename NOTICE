@@ -7,7 +7,7 @@ Where two texts of one source disagree, we apply the strictest text and name bot
 This project is not an official project of the Government of Romania. No publisher approves it.
 The same data is in metadata.json (keys "sources" and "licence_note").
 
-1. Lista entităților publice. Ministerul Finanțelor (ANAF), data.gov.ro. Copy of 2026-10-01.
+1. Lista entităților publice. Ministerul Finanțelor (ANAF), data.gov.ro. Copy of 2026-11-01.
    Licence: OGL-ROU-1.0 (https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf).
    An older ANAF notice allows reproduction with the source named.
    Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0.
@@ -26,6 +26,9 @@ The same data is in metadata.json (keys "sources" and "licence_note").
 7. Declarații de integritate (ANI), aggregate counts through monitorul.ai. Copy of 2026-10-19.
    Reproduction with the source. No written terms of access.
 8. posturi.gov.ro (Guvernul României). Terms not readable on 2026-11-05 and 2026-11-23.
+8a. Catalogul Național al Serviciilor Publice (serviciipublice.gov.ro), Autoritatea pentru Digitalizarea României. Copy of 2026-12-05.
+   No licence or terms found on 2026-12-05. The site footer says "© 2026 Autoritatea pentru Digitalizarea României".
+   We publish only the institution id of the catalogue, linked by name to our records. No content of the catalogue.
 9. Maps: geo-spatial.org, from data of ANCPI. Version 2025-03-26.
    The page footer of geo-spatial.org states CC BY-SA 4.0. The catalogue record (edition 2025-05-05) states CC BY 4.0.
    We apply the stricter text. The map files are under CC BY-SA 4.0, not under EUPL.

@@ -11,6 +11,7 @@ SOURCES (not in git)                   SCRIPT                    INTERMEDIATE FI
 roepas.ro ---------------------------> scrape_roepas.py -------> data/roepas/institutii.json
 SEAP dump, data.gov.ro --------------> extract_seap.py --------> data/seap/authorities.csv
 posturi.gov.ro database -------------> posturi repo export ----> data/posturi/employers.csv
+serviciipublice.gov.ro (CNSP) -------> copy by hand ----------> data/cnsp/institutions.csv
 ANI Kibana, manual CSV exports ------------------------------->  data/declaratii-integritate/
 ANAF list, Registrul ----------------------------------------->  docs/reference/
 MF files + institutii.csv -----------> lookup_status.py -------> data/lookup/status.csv
@@ -41,6 +42,7 @@ Run only the steps whose source changed. Steps 1 to 3 need the source files.
 | Step | Command | Run it when |
 |---|---|---|
 | 0 | `python3 scripts/check_anaf_list.py` | Before each rebuild; it makes one API call. Exit 1 means a newer ANAF list exists; `--download` saves it. Then set `ANAF_LIST` and `copy_date` in `consolidate.py`. |
+| 0a | After a new ANAF list: build (step 4), run `uv run scripts/anaf_list_diff.py OLD NEW --release TAG --write`, build again | A new list. The script writes a `former_name` alias for each renamed CIF to `curation/aliases.csv`. It also writes `merge` rows for new source-only records of renamed or dropped CIFs (target `A<cif>` or `S<cif>`). |
 | 1 | `python3 scripts/scrape_roepas.py` | You want new ROePAS data. |
 | 2 | `uv run scripts/extract_seap.py` | The SEAP dump has new files. A cached file needs no local copy. |
 | 3 | `ops/export-employers-for-org.py` in the posturi repo | You want new posturi data. |
@@ -69,6 +71,7 @@ The licence column summarises [reports/source-licences.md](reports/source-licenc
 | Registrul Național | `docs/reference/Registrul-…pdf.csv`, a damaged PDF extraction | `load_registrul` | PDF of 2020, downloaded 2025-11-12 | No terms found; publisher not proved | Register number, more names | 11,776 (5,935 `G`) |
 | ANI declarații de integritate | `data/declaratii-integritate/Lens Visualization*.csv` | `load_declaratii` | Exports of 2026-10-19 | ANI site: reproduction with the source. Kibana access came from the author of monitorul.ai; no written terms | Number of declarations; names that ANAF does not list, mostly companies | 14,547 (4,888 `D`) |
 | posturi.gov.ro employers | `data/posturi/employers.csv` | Export in the posturi repo | 2026-11-02 | Terms not readable on 2026-11-05 and 2026-11-23 (HTTP 500); no licence found. *Despre* and `NOTICE` name the source and say so | Employers, postings, locality | 4,342 (939 `P`) |
+| CNSP institutions (serviciipublice.gov.ro, ADR) | `data/cnsp/institutions.csv`, a copy of the file of the serviciipublice.gov2.ro project | `load_cnsp` | Snapshot of 2026-12-05 | The site states no licence (pages read 2026-12-05). Law 179/2022 applies (decision of that project). `SOURCES` entry `cnsp` | Ids of the CNSP institutions (`cnsp_ids`, `link_cnsp`) | 568 (4 placeholders) |
 | SEAP contracting authorities (ADR, data.gov.ro) | `data/seap/authorities.csv`, rebuilt from `data/seap/cache/` | `extract_seap.py` | Dump of 2026-11-03 | CC-BY-4.0 on 6 datasets, OGL-ROU-1.0 on 6 (the build reads 4 of these) | CUI, activity years, type, locality | 16,178 (2,580 `S`) |
 | Finance Ministry (MF), "Date de identificare plătitori" | `data/lookup/status.csv`, from the files on geana | `lookup_status.py` | Snapshot of 2026-06-11 (dataset updated July 2026) | CC-BY-4.0 | Status of a legal body; county of records with no county | No records; 3,406 CUIs checked |
 | ONRC, "Firme înregistrate la Registrul Comerțului" | Files on geana, `data.gov.ro-onrc-firme-2026-10-19` | `onrc_candidates.py` | 2026-10-19 | CC-BY-4.0 | CUI of `D` records, through `curation/` | No records; 245 identities and 36 merges |
@@ -109,6 +112,7 @@ The rule for a merge: a CUI is one legal body; a wrong merge costs more than a d
 |---|---|---|---|
 | 1 | Read the sources | `load_*` | A missing posturi, SEAP or status file skips that source with a warning. |
 | 2 | Link rows to ANAF records | `Linker.link`, `link_declaratii` | Tiers: `exact`, `canonical`, `unit`, `tokens`. `prefix` is for ANI only. A tie or a weak candidate does not merge. |
+| 2a | Link the CNSP rows | `link_cnsp_rows`, `link_cnsp` | Same tiers, no `prefix`. County: the one named in the name, else in the parent name, else Bucuresti. A name with no county word gets the ANI fallbacks. The tier `tokens` is not accepted in the default county (reason `tokens in default county`). No new records. A row with no link goes to `cnsp-review.csv`. A last pass, after all merges (step `link_cnsp_records`), links an unlinked row to the one record whose name or alias equals the CNSP name (tier `record`). |
 | 3 | Make the records | `main` | `A`, then `R`, `G`, `D`, `P`. |
 | 4 | Apply curated websites | `apply_curated_websites` | |
 | 5 | Merge source-only records | `merge_same_name`, `merge_loose_names` | ANAF records never take part. |
@@ -159,11 +163,13 @@ After a real push, `publish_pages.sh` polls `https://org.gov2.ro/metadata.json` 
 
 ### Tests
 
-`python3 -m unittest discover -s tests` runs 144 tests. They need no inputs and no network.
+`python3 -m unittest discover -s tests` runs 198 tests. They need no inputs and no network.
 
 | File | Covers |
 |---|---|
 | `tests/test_consolidate.py` | Link tiers, ties, categories, sectors, merges, absorbed ids, aliases, websites, posturi rules, the build hash. |
+| `tests/test_cnsp.py` | The CNSP name prefix, the county choice, ties, placeholders, one place for each id. |
+| `tests/test_anaf_list_diff.py` | The list diff, the rename rule, the drop proposal. |
 | `tests/test_seap.py` | CUI format, report layouts, periods, the cache, the private-name rule, identities, pairs, SEAP links. |
 | `tests/test_onrc.py` | Name key, tiers, the identity rule and its rejects, reading raw `"`. |
 | `tests/test_transparenta.py` | The rule for new records, the parent rule, the explorer bit and key `pt`. |
@@ -194,6 +200,7 @@ These files are in `data/consolidated/` and are not in git. A queue never change
 | `seap-review.csv` | 4,423 | SEAP rows and their decision, with the best CIF-less record as a proposal. |
 | `seap-pairs.csv` | 11 | CUIs with two candidate records. |
 | `posturi-review.csv` | 930 | Standalone posturi records, by number of postings. |
+| `cnsp-review.csv` | 182 | CNSP rows with no link, by reason (placeholder, tie, weak candidate, no candidate). |
 | `onrc-review.csv` | 4,656 | ONRC matches for `D` records, by tier. |
 | `status-review.csv` | 23 | 6 SEAP conflicts and 17 county disagreements. |
 

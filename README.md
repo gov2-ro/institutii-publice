@@ -60,7 +60,7 @@ exported as CSV (`Lens Visualization [...].csv`). Kibana keeps at most 10,000 va
   file can stay until the new ones are in.
 
 ### Alt sources
-- have a look at [Lista_EP_portal_01102026](docs/reference/Lista_EP_portal_01102026.xlsx) - [sursa](https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/alte_rapoarte/alte_rapoarte2/!ut/p/a1/04_Sj9CPykssy0xPLMnMz0vMAfGjzOLdLTwMDC2DDbwsAk1MDBydTL0tnL38DA0MzIEKIpEVGJj5Wxg4Bhg4eZj5eRsZuBsRp98AB3A0IKQ_XD8KvxIzdAVYnAhWgMcNBbmhEQaZnooA9RNosw!!/dl5/d5/L2dBISEvZ0FBIS9nQSEh/)
+- have a look at [lista_ep_portal_01112026](docs/reference/lista_ep_portal_01112026.xls) ([data.gov.ro](https://data.gov.ro/dataset/listaentitatipublice); check for a newer list with `python3 scripts/check_anaf_list.py`) - [sursa ANAF](https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/alte_rapoarte/alte_rapoarte2/!ut/p/a1/04_Sj9CPykssy0xPLMnMz0vMAfGjzOLdLTwMDC2DDbwsAk1MDBydTL0tnL38DA0MzIEKIpEVGJj5Wxg4Bhg4eZj5eRsZuBsRp98AB3A0IKQ_XD8KvxIzdAVYnAhWgMcNBbmhEQaZnooA9RNosw!!/dl5/d5/L2dBISEvZ0FBIS9nQSEh/)
 - [gov.ro](https://gov.ro/ro/institutii)
 - more lists in [gDrive](https://drive.google.com/drive/folders/1G49s2zBOwop208Ge17T6_1qXLQfU2kgd?usp=drive_link) to consult later
 
