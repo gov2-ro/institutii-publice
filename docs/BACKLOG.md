@@ -273,6 +273,13 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [-] Run `lookup_status.py` for the 16 CIFs that left the ANAF list of 01.11.2026 (`S` records now, no MF status). Dropped 2026-12-05:
       the newest MF release on data.gov.ro is the July 2026 update (snapshot 2026-06-11), older than the ANAF change. It cannot show
       a November closure. Run `lookup_status.py` again when MF publishes a newer release. The MF files are on geana only (not on DCx2).
+- [ ] **Regression of the ANAF list of 01.11.2026 (ciulei report, 2026-12-05).** Source rows that linked to an ANAF record by
+      name lose the link when ANAF renames or drops the record. The posturi slugs lost: 9 (8 gained). ANI rows lose links too
+      (A4400816 and A17803896 lost `declaratii`). (a) Rename: A17803896 `SCOALA GIMNAZIALA` to `SCOALA PRIMARA RAU SADULUI`;
+      A4400816 `SCOALA PROFESIONALA SPECIALA...` to `LICEUL TEHOLOGIC SPECIAL...` (ANAF typo). (b) Drop: A40219248, A16002024,
+      A9887365, A33561026 are `S` records now; their posturi slugs are `P` records. Proposed rule (Opus): the linker takes the
+      ANAF names of the last release (the tagged `institutii.csv`) as `former_name` aliases of the same CIF. A dropped CIF needs a
+      linker target that resolves to `S<cif>`. Measure all sources (ANI, posturi, ROePAS, Registrul) before and after. Not built.
 - [ ] Run `transparenta_compare.py` (step 11 of `pipeline.md`) after the ANAF list of 01.11.2026. Not run yet.
 - [ ] Add source snapshots and a reproducible release manifest. Add refresh rules to the ROePAS detail cache.
       Keep historical names and organizational units distinct from confirmed current legal entities.
