@@ -321,3 +321,5 @@ Format: id | name | county | code | `DENLOC` of the code | (b) MF locality.
 2. The first-name list `FIRST` is mine; it was fitted to the tune wrong cases and my own knowledge. The test half shows that it is not tied to the tune half (precision rose 98.56 -> 99.18).
 3. The sample order is a hash of `spike2` plus the id; it is fixed.
 4. Counts come from one run on the scratchpad copy of `institutii.csv`. The other agent rebuilds the file at the same time, so later counts can differ.
+
+Built 2026-12-05 (brief `briefs/uat-from-name.md`): d2, d1-fix and b-fix are in `consolidate.py` (`apply_uat_from_name`); 2,327 records coded, 1 disagreement. The build reproduced the yield figures of this report (d2 499, d1-fix 2,002, b-fix 69).

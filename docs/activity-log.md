@@ -1,5 +1,58 @@
 # Activity log
 
+## 2026-12-05 — a UAT for records without `uat` (Sonnet, brief `briefs/uat-from-name.md`)
+
+**Done**
+- `scripts/consolidate.py`: `apply_uat_from_name` runs after `apply_siruta` and `apply_curated_siruta`. Rules d2 (`uat_by_marker`), d1-fix (`uat_by_kind_tail`), b-fix (`uat_by_mf`) are copies of the spike rules; the word lists are named constants (`UAT_*`). The SIRUTA index now also holds `denloc` (code -> DENLOC, TIP) for the fallback label.
+- `tests/test_uat_from_name.py`: 10 cases (one per method, person-name trap, `judetul X` tail, Bucuresti, no county, disagreement, `uat` unchanged, label rules).
+- `CLAUDE.md` (SIRUTA bullet), `docs/BACKLOG.md` (follow-up 2), closing line in the spike report.
+
+**Measured**
+- Records coded: d2 499, d1-fix 2,002, b-fix 69 (same as the spikes). Combined 2,327 (`uat_source` name 2,270, mf 57). Methods disagree: 1 (Giurgiu G20160, d1 100521 against d2 101984; in `siruta-review.csv`). Labels built from DENLOC: 6 records (29 before the Opus review fix below).
+- CSV before and after: 28,266 rows, same ids. 2,327 rows changed; all had an empty `uat`; only `uat`, `uat_source`, `siruta` changed (0 rows with another field changed). Every other stderr line is identical.
+- New (county, `uat`) pairs: 5 (`Comuna X`, built from DENLOC): Bacau Hemeius, Bihor Sannicolau Roman, Dolj Lipovu, Giurgiu Herasti, Harghita Ulies. Opus review fix: the Sonnet build made 20 new pairs; 15 were the modern spelling of a place that already had an uncoded label with the old `î` spelling (`Comuna Birla` for BÂRLA). The step now reuses such a label when it is the only one in the county (compare with `i`/`a` folded, as the explorer `looseName`). The fallback label writes `de`, `din`, `pe`, `cu`, `la`, `sub` in lower case.
+- 165 unit tests pass. Determinism passes.
+
+**Hand-check list** (30 random changed records, order `sha1("uatname"+id)`; columns: id, name, county, new `uat`, `siruta`, DENLOC)
+
+| id | name | county | uat | siruta | DENLOC |
+|---|---|---|---|---|---|
+| G18470 | Spitalul Clinic Judetean de Urgenta Craiova | Dolj | Municipiul Craiova | 69900 | MUNICIPIUL CRAIOVA |
+| D296b5d89 | SCOALA GIMNAZIALA ION BASGAN FOCSANI | Vrancea | Municipiul Focsani | 174744 | MUNICIPIUL FOCŞANI |
+| D303b4497 | GRADINITA CU PROGRAM PRELUNGIT NR 53 TIMISOARA | Timis | Municipiul Timisoara | 155243 | MUNICIPIUL TIMIŞOARA |
+| Pscoala-gimnaziala-horea-closca-si-crisan-turda-judetul-cluj | Școala Gimnazială „Horea, Cloșca si Crișan”, Turda, județul Cluj | Cluj | Municipiul Turda | 55259 | MUNICIPIUL TURDA |
+| G08214 | SCOALA DE ARTE SI MESERII STANCUTA | Braila | Comuna Stancuta | 44060 | STĂNCUŢA |
+| Pscoala-gimnaziala-grigore-moisil-comuna-ulmeni | Școala Gimnazială „Grigore Moisil” Comuna Ulmeni | Calarasi | Comuna Ulmeni | 105605 | ULMENI |
+| D7760f0d3 | SCOALA PROFESIONALA BAND | Mures | Comuna Band | 115389 | BAND |
+| Punitatea-administrativ-teritoriala-comuna-dragalina-judetul-calarasi | Unitatea Administrativ-Teritorială Comuna Dragalina, județul Călărași | Calarasi | Comuna Dragalina | 93487 | DRAGALINA |
+| G30189 | SCOALA CU CLASELE I-VIII NR. 7 ROMAN | Neamt | Municipiul Roman | 120860 | MUNICIPIUL ROMAN |
+| G27183 | Primaria ORAS Seini | Maramures | Orasul Seini | 108963 | ORAŞ SEINI |
+| G30191 | SCOALA CU CLASELE I-VIII NR.1 POIENARI | Neamt | Comuna Poienari | 123709 | POIENARI |
+| G35188 | SCOALA CU CLASELE I - VIII NR.20 SIBIU | Sibiu | Municipiul Sibiu | 143450 | MUNICIPIUL SIBIU |
+| G37238 | SCOALA CU CLS.I-VIII NR.2 NANOV | Teleorman | Comuna Nanov | 151816 | NANOV |
+| Dfda3f978 | BIBLIOTECA MUNICIPALA CONSTANTIN TOIU URZICENI | Ialomita | Municipiul Urziceni | 100683 | MUNICIPIUL URZICENI |
+| D9085fe47 | SCOALA GIMNAZIALA NR 3 BAILESTI | Dolj | Municipiul Bailesti | 70316 | MUNICIPIUL BĂILEŞTI |
+| G17358 | SPITALUL ORASENESC GAESTI | Dambovita | Orasul Gaesti | 65681 | ORAŞ GĂEŞTI |
+| G09103 | Scoala Populara de Arte si Meserii Brasov | Brasov | Municipiul Brasov | 40198 | MUNICIPIUL BRAŞOV |
+| G33162 | SPITALUL ORASENESC SIMLEU SILVANIEI | Salaj | Simleu Silvaniei | 139884 | ORAŞ ŞIMLEU SILVANIEI |
+| G18403 | SCOALA CU CLASELE I-VIII NR.4 DABULENI | Dolj | Orasul Dabuleni | 72007 | ORAŞ DĂBULENI |
+| G26074 | LICEUL TEORETIC CU CLASELE I - XII "TRAIAN LALESCU" BRANESTI | Ilfov | Comuna Branesti | 101298 | BRĂNEŞTI |
+| Ddb33a2bb | GRADINITA CU PROGRAM PRELUNGIT NR 17 SIBIU | Sibiu | Municipiul Sibiu | 143450 | MUNICIPIUL SIBIU |
+| Pscoala-militara-de-subofiteri-de-jandarmi-falticeni-judetul-suceava | Școala Militară de Subofițeri de Jandarmi Fălticeni, județul Suceava | Suceava | Municipiul Falticeni | 146539 | MUNICIPIUL FĂLTICENI |
+| G27182 | Primaria ORAS Salistea de Sus | Maramures | Orasul Salistea de Sus | 108892 | ORAŞ SĂLIŞTEA DE SUS |
+| G14500 | SCOALA CU CLASELE I-VIII "RADU STANCA" CLUJ-NAPOCA | Cluj | Municipiul Cluj-Napoca | 54975 | MUNICIPIUL CLUJ-NAPOCA |
+| G02017 | POLITIA COMUNITARA ARAD | Arad | Municipiul Arad | 9262 | MUNICIPIUL ARAD |
+| Db339e8cd | SCOALA CU CLASELE I VIII CORNEA | Caras Severin | Comuna Cornea | 52115 | CORNEA |
+| G18431 | SCOALA CU CLS. I-VIII, NR.6 ,BAILESTI | Dolj | Municipiul Bailesti | 70316 | MUNICIPIUL BĂILEŞTI |
+| D0207b947 | SCOALA GIMNAZIALA DUILIU ZAMFIRESCU FOCSANI | Vrancea | Municipiul Focsani | 174744 | MUNICIPIUL FOCŞANI |
+| G37225 | SCOALA CU CLASELE I-VIII SCRIOASTEA | Teleorman | Comuna Scrioastea | 154013 | SCRIOAŞTEA |
+| G03285 | Administratia Domeniului Public Pitesti | Arges | Municipiul Pitesti | 13169 | MUNICIPIUL PITEŞTI |
+
+**Decided / assumed**
+- Assumption: a record gets `uat_source` name when d2 or d1-fix gave the code, even if b-fix gave the same code.
+- Assumption: a disagreement row in `siruta-review.csv` has `uat` = record id and name, `records` = 1, `candidates` = `<method> <code>` pairs. The file has no other column for it.
+- Assumption: b-fix needs the record county (no fallback to the MF county), as the brief says.
+
 ## 2026-12-05 — county map joins by SIRUTA code (Sonnet, brief `briefs/siruta-map-join.md`)
 
 **Done**

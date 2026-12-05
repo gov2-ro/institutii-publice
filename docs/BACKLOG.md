@@ -160,7 +160,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       LAU file). A SIRUTA join would remove the name matching; the map files carry SIRUTA in `s`.
 - [x] Map join by SIRUTA: row key `sr`; the county map joins a label by code first, by name when no code (brief `briefs/siruta-map-join.md`, built 2026-12-05, not yet published). 3,147 labels join by code, 145 by name, 0 conflicts. One more label matched (Bihor | Abramut).
 - [ ] SIRUTA follow-ups (2026-12-03): (1) rebuild after core-assets adds the old-spelling aliases (Tirgu Mures, Sfantul Gheorghe...; ciulei request § 3) and measure the 383 records without a code again;
-      (2) about 12,250 records have no `uat`, so no code: a code from the address or the name is possible; (3) compare the codes with the edition SIRUTA_s1 2026 of uat.gov2.ro when core-assets has it.
+      (2) [x] built 2026-12-05 (brief `briefs/uat-from-name.md`): 2,327 of the 12,250 records without `uat` get `uat` and `siruta` from the name (d2, d1-fix) or from MF (b-fix); the other records stay empty (no county 499, Bucuresti, no rule fits); (3) compare the codes with the edition SIRUTA_s1 2026 of uat.gov2.ro when core-assets has it.
 - [ ] Confirm the origin and licence of `ro_admin_lau_simplified_polygon.geojson` (copied from the owner's
       `GIS/api-places-search`). Record it in "Despre date".
 - [-] ANAF UAT root names look wrong for two sector CIFs. Dropped: `4192545` JUDETUL ILFOV and `4267117` MUNICIPIUL

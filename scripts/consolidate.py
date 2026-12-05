@@ -2119,7 +2119,7 @@ def build_siruta_index(siruta_rows, judete, aliases):
                 raise SystemExit(f"judete: county key {k!r} belongs to two counties")
             county_keys[k] = r["cod"].strip()
     names = defaultdict(dict)                      # name key -> {code: via}
-    county_of_code, sectors = {}, {}
+    county_of_code, sectors, denloc = {}, {}, {}
     for r in siruta_rows:
         code, niv = r["SIRUTA"].strip(), r["NIV"].strip()
         if niv == "3" and r["TIP"].strip() == "6":
@@ -2137,12 +2137,14 @@ def build_siruta_index(siruta_rows, judete, aliases):
             k = siruta_drop_first_word(k, ("municipiul", "oras"))
         names[k].setdefault(code, "official")
         county_of_code[code] = cod
+        denloc[code] = (r["DENLOC"].strip(), r["TIP"].strip())
     for a in aliases:
         code = a["siruta"].strip()
         if code not in county_of_code:
             raise SystemExit(f"alias {a['alias']!r}: code {code} is not a NIV 2 row")
         names[siruta_key(a["alias"])].setdefault(code, "alias")
-    return {"names": dict(names), "county_keys": county_keys, "county_of": county_of_code, "sectors": sectors}
+    return {"names": dict(names), "county_keys": county_keys, "county_of": county_of_code, "sectors": sectors,
+            "denloc": denloc}
 
 
 def siruta_match(name, county, index):
@@ -2242,6 +2244,157 @@ def apply_curated_siruta(records, index, path=None):
     return len(rows) if index else 0
 
 
+# ---------------------------------------------------------------- a UAT for records without `uat`
+# Three rules give a SIRUTA code to a record with an empty `uat`, a county and a county other than Bucuresti.
+# Evidence: docs/reports/siruta-no-uat-spike.md (spikes 1 and 2). The rule code is a copy of scripts/spikes/.
+UAT_MARKER_RE = re.compile(r"\b(?:comuna|comunei|com|orasul|orasului|oras|municipiul|municipiului|mun)\b (.+)$")
+UAT_KIND_WORDS = {"scoala", "gradinita", "liceul", "colegiul", "primaria", "politia", "spitalul", "caminul", "biblioteca",
+                  "dispensarul", "scolii"}
+UAT_KIND_SKIP_SECOND = {"medicilor", "asistentilor"}          # professional colleges, not places
+UAT_COUNTY_WORDS = {"jud", "judet", "judetul", "j"}
+UAT_FIRST_NAMES = set("""stefan george mihai nicolae eftimie anghel ioan ion avram bogdan constantin vasile alexandru gheorghe gheorghi
+petru pavel traian aurel octavian dimitrie dumitru emil iosif iuliu lucian liviu mircea neagoe nicolaie radu spiru titu victor vlad
+vladimir andrei alexandru-ioan grigore cezar camil ilie ovidiu matei miron romulus sever teodor tudor zaharia elena maria ana anton
+benedek avraam apostol aron atanasie ciprian cornel corneliu decebal dinu doru eugen florea gabriel horia iancu iosif lazar
+marin mihail nichifor octav olimpiu pamfil paul sabin simion sofian stelian virgil vintila ladislau sfantul sf general generalul
+doctor dr profesor prof ing inginer episcop mitropolit patriarh regele regina printul domnul domnitorul voievod""".split())
+UAT_MF_CATEGORIES = {"Educație", "Servicii publice locale și regii", "Asistență socială și muncă", "Cultură, sport și tineret"}
+UAT_TYPE_LABEL = {"1": "Municipiul", "4": "Municipiul", "2": "Orasul", "3": "Comuna"}   # SIRUTA TIP of a NIV 2 row
+
+
+def _uat_county_code(county, index):
+    return index["county_keys"].get(siruta_drop_first_word(siruta_key(county), ("judetul", "municipiul")))
+
+
+def _uat_match(text, county, index):
+    status, code, *_ = siruta_match(text, county, index)
+    return code if status == "matched" else ""
+
+
+def uat_by_marker(name, county, index):
+    """d2: a marker word (comuna, orasul, municipiul ...) and up to 3 words after the first marker, longest first."""
+    m = UAT_MARKER_RE.search(siruta_key(name))
+    if not m:
+        return ""
+    words = m.group(1).split()
+    for n in range(min(3, len(words)), 0, -1):
+        code = _uat_match(" ".join(words[:n]), county, index)
+        if code:
+            return code
+    return ""
+
+
+def _uat_strip_county(words, county, index):
+    """Remove a trailing county part, repeated: `jud`, `judet`, `judetul`, `j`, or the county name or code after one of them.
+    A county name alone stays (a body in the county seat ends with the seat name)."""
+    cc = _uat_county_code(county, index)
+    names = {siruta_key(county), cc.lower()} | {k for k, v in index["county_keys"].items() if v == cc}
+    words, changed = list(words), True
+    while changed and words:
+        changed = False
+        if words[-1] in UAT_COUNTY_WORDS:
+            words.pop()
+            changed = True
+            continue
+        for n in names:
+            nw = n.split()
+            if len(words) > len(nw) and words[-len(nw):] == nw and words[-len(nw) - 1] in UAT_COUNTY_WORDS:
+                words = words[:len(words) - len(nw) - 1]
+                changed = True
+                break
+    return words
+
+
+def uat_by_kind_tail(name, county, index):
+    """d1-fix: a kind word first, then the last 3, 2 or 1 words (longest first) as the place. No code when a first name or a
+    title stands before the tail or at its start (a person name), or when the second word is `medicilor` or `asistentilor`."""
+    if _uat_county_code(county, index) is None:
+        return ""
+    words = _uat_strip_county(siruta_key(name).split(), county, index)
+    if len(words) < 3 or words[0] not in UAT_KIND_WORDS or words[1] in UAT_KIND_SKIP_SECOND:
+        return ""
+    rest = words[1:]
+    for n in range(min(3, len(rest)), 0, -1):
+        code = _uat_match(" ".join(rest[-n:]), county, index)
+        if code:
+            before = rest[-n - 1] if len(rest) > n else None
+            if before in UAT_FIRST_NAMES or rest[-n] in UAT_FIRST_NAMES:
+                return ""
+            return code
+    return ""
+
+
+def uat_by_mf(rec, mf_by_cui, index):
+    """b-fix: the MF locality of the CIF of the record, with the record county; only for the categories of UAT_MF_CATEGORIES."""
+    if rec.get("category") not in UAT_MF_CATEGORIES:
+        return ""
+    for cif in (rec.get("cif"), rec.get("cif_tva")):
+        row = mf_by_cui.get(cif) if cif else None
+        if row and row["locality"]:
+            return _uat_match(row["locality"], rec["county"], index)
+    return ""
+
+
+def uat_fallback_label(code, index):
+    """`Comuna X` / `Orasul X` / `Municipiul X` from DENLOC (title case, no diacritics)."""
+    denloc, tip = index["denloc"][code]
+    plain = "".join(c for c in unicodedata.normalize("NFD", denloc) if unicodedata.category(c) != "Mn")
+    plain = re.sub(r"^(?:MUNICIPIUL|ORAS) ", "", plain.upper().strip())
+    name = re.sub(r"\b(De|Din|Pe|Cu|La|Sub)\b", lambda m: m.group(1).lower(), plain.title())
+    return f"{UAT_TYPE_LABEL[tip]} {name}"
+
+
+def apply_uat_from_name(records, index, mf_rows):
+    """Give `uat`, `siruta` and `uat_source` to a record with an empty `uat`, a county and a county other than Bucuresti.
+    Methods: d2 and d1-fix (`uat_source` name), b-fix (`uat_source` mf). One distinct code sets the record; two codes set nothing
+    and the record goes to the review rows (reason `methods disagree`). The label is the most frequent `uat` of the records of
+    the county that have the code before this step (ties: sorted first), else built from DENLOC.
+    Runs after apply_siruta and apply_curated_siruta. -> (stats, review rows)."""
+    stats, review = Counter(), []
+    if index is None:
+        return stats, review
+    mf_by_cui = {r["cui"]: r for r in mf_rows}
+    labels = defaultdict(Counter)                    # (county, code) -> Counter of uat text
+    for r in records:
+        if r.get("siruta") and r.get("uat"):
+            labels[(r["county"], r["siruta"])][r["uat"]] += 1
+    todo = []
+    for r in records:
+        if r.get("uat") or not r.get("county") or fold(r["county"]) == "bucuresti":
+            continue
+        found = {"d2": uat_by_marker(r["name"], r["county"], index), "d1": uat_by_kind_tail(r["name"], r["county"], index),
+                 "b": uat_by_mf(r, mf_by_cui, index)}
+        found = {k: v for k, v in found.items() if v}
+        for k in found:
+            stats["method_" + k] += 1
+        if not found:
+            continue
+        codes = sorted(set(found.values()), key=int)
+        if len(codes) > 1:
+            stats["disagree"] += 1
+            review.append({"county": r["county"], "uat": f"{r['id']} {r['name']}", "records": 1, "reason": "methods disagree",
+                           "candidates": " | ".join(f"{k} {v}" for k, v in sorted(found.items()))})
+            continue
+        stats["combined"] += 1
+        todo.append((r, codes[0], "name" if ("d2" in found or "d1" in found) else "mf"))
+    loose = lambda u: re.sub(r"[ia]", "a", siruta_drop_first_word(siruta_key(u), SIRUTA_TYPE_WORDS)).replace(" ", "")
+    old_spelling = defaultdict(set)                  # (county, loose name) -> uncoded labels ("Comuna Birla" for BÂRLA)
+    for r in records:
+        if r.get("uat") and not r.get("siruta"):
+            old_spelling[(r["county"], loose(r["uat"]))].add(r["uat"])
+    for r, code, source in todo:
+        cnt = labels.get((r["county"], code))
+        if not cnt:                                  # reuse an uncoded label of the same place, if it is the only one
+            same = old_spelling.get((r["county"], loose(uat_fallback_label(code, index))), set())
+            cnt = Counter(same) if len(same) == 1 else None
+        label = min(cnt, key=lambda u: (-cnt[u], u)) if cnt else uat_fallback_label(code, index)
+        stats["label_fallback"] += not cnt
+        r["uat"], r["siruta"], r["uat_source"] = label, code, source
+        stats["source_" + source] += 1
+    review.sort(key=lambda x: (x["county"], x["uat"]))
+    return stats, review
+
+
 def write_siruta_review(path, review):
     with path.open("w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=SIRUTA_REVIEW_COLS, lineterminator="\n")
@@ -2260,6 +2413,14 @@ def report_siruta(stats, indexed):
     for reason in ("county unknown", "unmatched", "ambiguous"):
         print(f"  no code, {reason}: {stats['no_code_' + reason]} records, {stats['pairs_' + reason]} distinct pairs",
               file=sys.stderr)
+
+
+def report_uat_from_name(stats, indexed):
+    if not indexed:
+        return
+    print(f"\nuat from name/mf: records coded by d2 {stats['method_d2']}, d1-fix {stats['method_d1']}, b-fix {stats['method_b']}; "
+          f"combined {stats['combined']} (name {stats['source_name']}, mf {stats['source_mf']}); "
+          f"methods disagree {stats['disagree']}; label built from DENLOC {stats['label_fallback']}", file=sys.stderr)
 
 
 def main():
@@ -2484,6 +2645,8 @@ def main():
     siruta_index = load_siruta_index()               # after every step that sets `uat` or `county`
     siruta_stats, siruta_review = apply_siruta(records, siruta_index)
     siruta_stats["curated"] = apply_curated_siruta(records, siruta_index)
+    uat_stats, uat_review = apply_uat_from_name(records, siruta_index, status_rows)
+    siruta_review = siruta_review + uat_review
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_siruta_review(OUT_DIR / "siruta-review.csv", siruta_review)
     (OUT_DIR / "institutii.json").write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
@@ -2495,6 +2658,7 @@ def main():
     if status_rows:
         report_status(status_stats, status_review, status_rows)
     report_siruta(siruta_stats, siruta_index is not None)
+    report_uat_from_name(uat_stats, siruta_index is not None)
 
 
 CSV_COLS = ["id", "name", "category", "family", "county", "uat", "address", "cif", "cif_tva", "parent_cifs",
