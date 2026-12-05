@@ -1,5 +1,17 @@
 # Activity log
 
+## 2026-12-06 — CNSP: the labour ministry links by its former name (Opus)
+
+**Done**
+- `curation/aliases.csv`: `A4266669` gets the `former_name` alias "Ministerul Muncii și Solidarității Sociale" (the name of 2020-2025). Hint of ciulei.
+- CNSP id 2271 now links to `A4266669` (tier `exact`). The rebuild changes only this record (`aliases`, `aliases_unique`, `cnsp_ids`, `link_cnsp`).
+
+**Measured**
+- 387 of 564 CNSP rows link (386 before). 28,270 records. Unit tests pass; `tests/determinism.sh` gives an identical CSV under two seeds.
+
+**Decided**
+- No alias for CNSP 2363 ("Ministerul Transporturilor si Infrstructurii", a misspelled duplicate row with 0 services; row 2283 already links) or 2309 ("Ministerul Antreprenoriatului si Tursimului", a ministry that no longer exists, 0 services). Rationale: an alias for a typo or a closed body adds noise to the search. Cost: 2 CNSP ids stay unmatched in the ciulei crosswalk.
+
 ## 2026-12-05 — Keep links across ANAF list changes; link the CNSP institutions (Sonnet, brief `briefs/anaf-relink-and-cnsp.md`)
 
 **Done**
