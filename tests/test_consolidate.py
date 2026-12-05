@@ -328,6 +328,12 @@ class AbsorbedIds(unittest.TestCase):
         with self.assertRaises(SystemExit):
             c.check_absorbed_ids(recs, [("v1", old)], posturi_slugs={"x", "y"})
 
+    def test_a_id_whose_cif_left_the_anaf_list_follows_the_cif(self):
+        old = "id,merged_ids\nA1,\nA2,\n"
+        recs = [{"id": "S1", "cif": "1"}]                  # ANAF dropped CIF 1; SEAP still has it. ANAF dropped CIF 2.
+        c.check_absorbed_ids(recs, [("v1", old)])
+        self.assertEqual(recs[0]["merged_ids"], ["A1"])   # A2 is retired with a note
+
     def test_same_ani_name_in_another_county_gets_a_trail(self):
         old = "id,name,merged_ids\nD1,Spitalul X,\nD2,Spitalul X,\n"
         recs = [{"id": "D2", "name": "Spitalul X"}]
@@ -624,6 +630,14 @@ class PosturiNameRules(unittest.TestCase):
         self.assertIsNone(L.link("Cluj", "ADR")[0])          # an alias holds in the county of its record
         self.assertIsNone(c.Linker(rows + linker([]).anaf).link("București", "ADR")[0])
 
+    def test_former_name_alias_is_a_canonical_name_too(self):
+        rows = [row(7, "COMUNA BARA", "Neamt", "Comuna Bara")]
+        L = c.Linker(rows + linker([]).anaf, [("7", "COMUNA BIRA", "former_name")])
+        tier, idx, _, _ = L.link("Neamț", "Primaria COMUNA BÎRA")
+        self.assertEqual((tier, L.anaf[idx[0]]["cif"]), ("canonical", "7"))
+        L = c.Linker(rows + linker([]).anaf, [("7", "COMUNA BIRA", "short_name")])
+        self.assertNotEqual(L.link("Neamț", "Primaria COMUNA BÎRA")[0], "canonical")
+
     def test_curated_alias_is_found_anywhere(self):
         rows = [row(7, "AUTORITATEA PENTRU DIGITALIZAREA ROMANIEI", "Bucuresti", "Municipiul Bucuresti")]
         L = c.Linker(rows + linker([]).anaf, [("7", "ADR")])
@@ -766,7 +780,8 @@ class SourcesBlock(unittest.TestCase):
         self.assertEqual(got["mf"]["version"], "actualizat iulie 2026")
         self.assertEqual(got["ani"]["copy_date"], "2026-10-19")
         self.assertEqual(got["posturi"]["copy_date"], "2026-11-23")
-        self.assertEqual(got["anaf"]["copy_date"], "2026-10-01")       # no date in the input: the fixed value stays
+        fixed = next(x["copy_date"] for x in c.SOURCES if x["id"] == "anaf")
+        self.assertEqual(got["anaf"]["copy_date"], fixed)               # no date in the input: the fixed value stays
         self.assertEqual(len(got), len(c.SOURCES))
         self.assertIn("CC BY 4.0", got["maps"]["licence"])               # both map texts named
         self.assertIn("CC BY-SA 4.0", got["maps"]["licence"])

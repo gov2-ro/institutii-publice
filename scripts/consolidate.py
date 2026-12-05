@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # /// script
-# dependencies = ["openpyxl"]
+# dependencies = ["openpyxl", "xlrd"]
 # ///
 """Consolidate the public-institution sources into one list (data/consolidated/).
 
@@ -50,7 +50,7 @@ Outputs (data/consolidated/): institutii.json (`match_candidates` is omitted whe
 explorer/index.html loads. metadata.json carries `dataset`: generation time plus path, size, SHA-256,
 mtime and row count of every input file read (ANI exports also `exported_at`, and `capped` at 10,000 rows).
 
-Usage: uv run scripts/consolidate.py   (or python3 with openpyxl installed)
+Usage: uv run scripts/consolidate.py   (or python3 with openpyxl and xlrd installed)
 """
 import csv
 import datetime
@@ -67,7 +67,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ANAF_XLSX = ROOT / "docs/reference/Lista_EP_portal_01102026.xlsx"
+# The ANAF list as data.gov.ro publishes it. A new list changes this line, so build_hash changes too.
+# scripts/check_anaf_list.py says whether a newer list exists. `.xls` is read with xlrd, `.xlsx` with openpyxl.
+ANAF_LIST = ROOT / "docs/reference/lista_ep_portal_01112026.xls"
 REGISTRUL_CSV = ROOT / "docs/reference/Registrul-National-al-Institutiilor-Publice-din-Romania.pdf.csv"
 ROEPAS_JSON = ROOT / "data/roepas/institutii.json"
 DECLARATII_DIR = ROOT / "data/declaratii-integritate"
@@ -130,17 +132,35 @@ def kibana_export_time(filename):
 
 
 
-def load_anaf():
+def cell_text(x):
+    """Cell value -> the text openpyxl gives for it: an integral float (xlrd) becomes `4192812`, not `4192812.0`."""
+    if isinstance(x, float) and x.is_integer():
+        return str(int(x))
+    return x
+
+
+def anaf_sheet_rows(path):
+    """Rows of the first sheet, with the header row, as tuples of cell values. The suffix selects the reader."""
+    if path.suffix.lower() == ".xls":
+        import xlrd                                 # lazy: the tests import this module without xlrd
+        ws = xlrd.open_workbook(path, on_demand=True).sheet_by_index(0)
+        return [tuple(cell_text(v) for v in ws.row_values(i)) for i in range(ws.nrows)]
     import openpyxl                                 # lazy: the tests import this module without openpyxl
-    ws = openpyxl.load_workbook(ANAF_XLSX, read_only=True, data_only=True).worksheets[0]
+    ws = openpyxl.load_workbook(path, read_only=True, data_only=True).worksheets[0]
+    return [tuple(cell_text(v) for v in r) for r in ws.iter_rows(values_only=True)]
+
+
+def load_anaf():
     rows = []
-    for r in list(ws.iter_rows(values_only=True))[1:]:
+    for r in anaf_sheet_rows(ANAF_LIST)[1:]:
         v = [squash(x) or None for x in (list(r) + [None] * 10)[:10]]
         if not v[1]:
             continue
+        if v[3]:                                    # list of 01.11.2026: 'SECTORUL1 AL MUNICIPIULUI BUCURESTI' (4505359)
+            v[3] = re.sub(r"\b(SECTORUL)(\d)\b", r"\1 \2", v[3], flags=re.I)
         rows.append({"county": v[0], "cif": v[1], "cif_tva": v[2], "name": v[3], "uat": v[4],
                      "address": v[5], "parent_cifs": [c for c in dict.fromkeys([v[6], v[8]]) if c]})
-    record_input("anaf", ANAF_XLSX, len(rows))
+    record_input("anaf", ANAF_LIST, len(rows))
     return rows
 
 
@@ -465,7 +485,7 @@ def released_csvs(min_version=(0, 15, 0)):
 def check_absorbed_ids(records, released=None, link_trail=None, retired=(), posturi_slugs=None):
     """An id that a released tag listed in `merged_ids` must not be a record now, unless curation/unmerged.csv
     (id, reason) says so. Every id of the latest release must still be a record or appear in `merged_ids` or
-    `roepas_ids`. A P id whose slug is not in `posturi_slugs` (posturi removed the employer) is retired. An id that was a record and is now linked into an ANAF record (`link_trail`), or whose ANI name now
+    `roepas_ids`. A P id whose slug is not in `posturi_slugs` (posturi removed the employer) is retired. An A id whose CIF left the ANAF list goes to `merged_ids` of the record with that CIF, or is retired. An id that was a record and is now linked into an ANAF record (`link_trail`), or whose ANI name now
     sits in one record under another county, is added to that record's `merged_ids`. The build stops on a violation."""
     released = list(released_csvs() if released is None else released)
     if not released:
@@ -495,6 +515,14 @@ def check_absorbed_ids(records, released=None, link_trail=None, retired=(), post
         for i in gone:
             print(f"note: {i} retired, posturi no longer has the slug", file=sys.stderr)
         lost = [i for i in lost if i not in gone]
+    by_cif = {r["cif"]: r for r in records if r.get("cif")}
+    for i in [i for i in lost if i.startswith("A")]:   # the CIF left the ANAF list
+        keep = by_cif.get(i[1:])                        # another source (SEAP, transparenta) holds the CIF now
+        if keep:
+            keep["merged_ids"] = list(dict.fromkeys([*keep.get("merged_ids", []), i]))
+        else:
+            print(f"note: {i} retired, the ANAF list no longer has the CIF", file=sys.stderr)
+        lost.remove(i)
     for i in list(lost):                    # a source row that now links to an ANAF record: the trail goes to that record
         lt = link_trail or {}
         keep = by_id.get(lt.get(i) or (lt.get(names[i]) if i.startswith("D") else None))
@@ -557,13 +585,14 @@ def unique_aliases(records):
 
 
 def load_curated_aliases(path=None):
-    """The reviewed rows of curation/aliases.csv for ANAF records -> [(cif, alias)]. The linker reads them as exact
-    names. Rows for G, R and D ids are not linker targets (they are source-only records)."""
+    """The reviewed rows of curation/aliases.csv for ANAF records -> [(cif, alias, kind)]. The linker reads them as exact
+    names, and a `former_name` also as a canonical name. Rows for G, R and D ids are not linker targets (they are
+    source-only records)."""
     path = path or CURATED_ALIASES
     if not path.exists():
         return []
     with path.open(encoding="utf-8", newline="") as fh:
-        return [(r["institution_id"][1:], squash(r["alias"])) for r in csv.DictReader(fh)
+        return [(r["institution_id"][1:], squash(r["alias"]), r["kind"]) for r in csv.DictReader(fh)
                 if r["status"] == "reviewed" and r["institution_id"].startswith("A") and squash(r["alias"])]
 
 
@@ -775,10 +804,14 @@ class Linker:
                 self.tokidx[a["_ck"]][t].add(i)
         self.alias = defaultdict(list)              # curated aliases: one more exact name, in the county of its record
         by_cif = {a["cif"]: i for i, a in enumerate(anaf)}
-        for cif, alias in aliases:
+        for cif, alias, *kind in aliases:
             i = by_cif.get(cif)
             if i is not None and i not in self.alias[(anaf[i]["_ck"], equiv(fold(alias)))]:
                 self.alias[(anaf[i]["_ck"], equiv(fold(alias)))].append(i)
+            if i is not None and kind == ["former_name"]:   # 'COMUNA BIRA' for 'COMUNA BARA': 'Primaria Comunei Bira' links too
+                key = (anaf[i]["_ck"], prep(alias)[1])
+                if i not in self.canon[key]:
+                    self.canon[key].append(i)
         self.idf = {t: math.log(len(anaf) / (1 + n)) for t, n in df.items()}
         for a in anaf:
             a["_tw"] = self.weights(a["_toks"], a["_written"])
@@ -2740,7 +2773,7 @@ SOURCES = [
     {"id": "anaf", "name": "Lista entităților publice", "publisher": "Ministerul Finanțelor (ANAF)",
      "licence": "OGL-ROU-1.0 (data.gov.ro); older ANAF notice: reproduction with the source",
      "licence_url": "https://data.gov.ro/base/images/logoinst/OGL-ROU-1.0.pdf",
-     "url": "https://data.gov.ro/dataset/listaentitatipublice", "copy_date": "2026-10-01",
+     "url": "https://data.gov.ro/dataset/listaentitatipublice", "copy_date": "2026-11-01",
      "notice": "Conține informații publice în baza Licenței pentru Guvernare Deschisă v1.0",
      "changes": "Records matched, categorised and linked to other sources."},
     {"id": "seap", "name": "Achiziții publice (autorități contractante)", "publisher": "Autoritatea pentru Digitalizarea României",

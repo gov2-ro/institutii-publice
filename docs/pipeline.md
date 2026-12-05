@@ -40,6 +40,7 @@ Run only the steps whose source changed. Steps 1 to 3 need the source files.
 
 | Step | Command | Run it when |
 |---|---|---|
+| 0 | `python3 scripts/check_anaf_list.py` | Before each rebuild; it makes one API call. Exit 1 means a newer ANAF list exists; `--download` saves it. Then set `ANAF_LIST` and `copy_date` in `consolidate.py`. |
 | 1 | `python3 scripts/scrape_roepas.py` | You want new ROePAS data. |
 | 2 | `uv run scripts/extract_seap.py` | The SEAP dump has new files. A cached file needs no local copy. |
 | 3 | `ops/export-employers-for-org.py` in the posturi repo | You want new posturi data. |
@@ -63,7 +64,7 @@ The licence column summarises [reports/source-licences.md](reports/source-licenc
 
 | Source | Input | Script | Date of the copy | Licence | Gives | Records in the source |
 |---|---|---|---|---|---|---|
-| ANAF list of public entities | `docs/reference/Lista_EP_portal_01102026.xlsx` | `load_anaf` | 2026-10-01, from the file name | OGL-ROU-1.0 (data.gov.ro, dataset "Lista entităților publice"). Older ANAF notice: reproduction with the source | Backbone: CIF, UAT, address, parent CIFs | 13,485 (`A`) |
+| ANAF list of public entities | `docs/reference/lista_ep_portal_01112026.xls` | `load_anaf` | 2026-11-01, from the file name (constant `ANAF_LIST` and `SOURCES`) | OGL-ROU-1.0 (data.gov.ro, dataset "Lista entităților publice"). Older ANAF notice: reproduction with the source | Backbone: CIF, UAT, address, parent CIFs | 13,485 (`A`) |
 | ROePAS | `data/roepas/institutii.json` | `scrape_roepas.py` | Scrape of 2026-10-05 | **Terms forbid scraping and mass copying.** Owner decision open; do not run the scrape again | Website, e-mail, phone, coordinates, procedures | 2,872 (481 `R`) |
 | Registrul Național | `docs/reference/Registrul-…pdf.csv`, a damaged PDF extraction | `load_registrul` | PDF of 2020, downloaded 2025-11-12 | No terms found; publisher not proved | Register number, more names | 11,776 (5,935 `G`) |
 | ANI declarații de integritate | `data/declaratii-integritate/Lens Visualization*.csv` | `load_declaratii` | Exports of 2026-10-19 | ANI site: reproduction with the source. Kibana access came from the author of monitorul.ai; no written terms | Number of declarations; names that ANAF does not list, mostly companies | 14,547 (4,888 `D`) |

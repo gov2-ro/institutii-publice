@@ -10,7 +10,8 @@ Names, comments and UI text mix Romanian and English; the explorer UI is Romania
 ## Commands
 No linter or build step. A few scripts, a static page and standard-library tests. The run order and all checks are in `docs/pipeline.md`:
 
-    uv run scripts/consolidate.py              # rebuild data/consolidated/ (needs openpyxl; inline uv script deps)
+    python3 scripts/check_anaf_list.py [--download]   # newer ANAF list on data.gov.ro? (stdlib; 1 API call; exit 1 = newer list)
+    uv run scripts/consolidate.py              # rebuild data/consolidated/ (needs openpyxl and xlrd; inline uv script deps)
     uv run scripts/extract_seap.py [--dump DIR] [--trust ID]  # SEAP dump -> data/seap/ (openpyxl, xlrd; minutes)
     python3 scripts/scrape_roepas.py [--workers 4] [--limit N]   # re-scrape roepas.ro -> data/roepas/ (requests, lxml)
     python3 scripts/lookup_status.py [--mf DIR]   # MF files + institutii.csv -> data/lookup/status.csv (stdlib; about 20 s; run consolidate.py before and after it)
@@ -30,7 +31,7 @@ stats, category counts). Compare it before/after a change to the matching rules 
 ## Data flow
 The ignored inputs listed here are not in git. Copy them from the owner's checkout, at the same relative paths.
 Inputs -> `scripts/consolidate.py` -> `data/consolidated/`:
-- **ANAF** public-entity list `docs/reference/Lista_EP_portal_01102026.xlsx` — the backbone (CIF, UAT, address, parent CIFs). Record id `A<cif>`.
+- **ANAF** public-entity list `docs/reference/lista_ep_portal_01112026.xls` (list of 01.11.2026, as data.gov.ro publishes it; constant `ANAF_LIST`; xlrd reads `.xls`, openpyxl reads `.xlsx`) — the backbone (CIF, UAT, address, parent CIFs). Record id `A<cif>`. An `A` id whose CIF leaves the list goes to `merged_ids` of the record with that CIF, else it is retired. A new list changes `ANAF_LIST` and the `anaf` `copy_date` in `SOURCES` by hand; `scripts/check_anaf_list.py` says whether a newer list exists.
 - **ROePAS** scrape `data/roepas/institutii.json` — website, email, phone, coords, procedures. Standalone id `R<id>`.
 - **Registrul Național** `docs/reference/Registrul-...pdf.csv` — a damaged PDF extraction, parsed line by line
   (`load_registrul`), not with the csv module. Standalone id `G<num>`.
@@ -129,7 +130,7 @@ Git: `.gitignore` excludes `data/*` except `data/consolidated/institutii.csv`, s
   fallbacks try a county named in the text, then Bucharest bodies (`national`), then a unique name anywhere
   (`elsewhere`). Local kinds (`DECL_LOCAL_KIND`: schools, clubs...) skip those fallbacks. Tuning knobs:
   `DECL_SPREAD`, `DECL_MIN_COUNT`.
-- **Curated aliases** `curation/aliases.csv`: the linker reads the reviewed rows of `A` ids as exact names. `apply_curated_aliases` copies every reviewed row (any id kind) into `aliases` of the surviving record, so the explorer search finds it.
+- **Curated aliases** `curation/aliases.csv`: the linker reads the reviewed rows of `A` ids as exact names, and a `former_name` row also as a canonical name. `apply_curated_aliases` copies every reviewed row (any id kind) into `aliases` of the surviving record, so the explorer search finds it.
 - **Categories**: `RULES` (ordered regexes on folded names, first match wins), falling back to `ANCESTOR_HINTS`
   on parent names. Category labels are Romanian with diacritics.
 - **Families**: curated `FAMILY_HEADS` first, then "network families" (name minus county/locality words shared

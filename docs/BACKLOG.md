@@ -263,9 +263,15 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       The current record exposes only the best link tier per source, which can hide mixed match quality.
 - [x] Surface input checksums, sizes, file dates and capped ANI exports in `metadata.dataset` and the
       "Despre date" panel. Document how to obtain ignored inputs (CLAUDE.md / AGENTS.md).
-- [ ] ANAF list: no update check exists. data.gov.ro `listaentitatipublice` has the list of 01.11.2026
-      (resource `30a44a72`, `.xls`, created 2026-11-06); we read the list of 01.10.2026 (`.xlsx`). Check of 2026-12-05.
-      Add a check script (CKAN `package_show`, newest resource vs `metadata.dataset`). Decide `.xls` input (xlrd) or a conversion step.
+- [x] ANAF list: no update check exists. Done 2026-12-05: `scripts/check_anaf_list.py` (CKAN `package_show`, newest file
+      against `ANAF_LIST`), `.xls` read with xlrd, list of 01.11.2026 in the build. Details in the activity log.
+- [x] The build with the ANAF list of 01.11.2026 stopped in `check_absorbed_ids`: 16 `A` ids left the list. Done 2026-12-05 (Opus):
+      an `A` id whose CIF left the list goes to `merged_ids` of the record with that CIF (all 16 are `S` records now), else it is retired with a note.
+- [x] ANAF list 01.11.2026: `SECTORUL1 AL MUNICIPIULUI BUCURESTI` (CIF 4505359). Done 2026-12-05: `load_anaf` puts a space after `SECTORUL`.
+- [x] ANAF list 01.11.2026: `Comuna Bira` is `Comuna Bara` (CIF 2613672; the `â` spelling of Bîra). Done 2026-12-05: a `former_name` alias
+      `COMUNA BIRA` (the linker reads a `former_name` alias as a canonical name too) and a `merges.csv` row for `R11041804`.
+- [ ] Run `lookup_status.py` when geana is mounted: the 16 CIFs that left the ANAF list of 01.11.2026 are `S` records now and have no MF status.
+- [ ] Run `transparenta_compare.py` (step 11 of `pipeline.md`) after the ANAF list of 01.11.2026. Not run yet.
 - [ ] Add source snapshots and a reproducible release manifest. Add refresh rules to the ROePAS detail cache.
       Keep historical names and organizational units distinct from confirmed current legal entities.
 - [ ] Review the 236 records with `match_candidates`. Most are exact-name duplicates in ANAF (two

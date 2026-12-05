@@ -1,5 +1,54 @@
 # Activity log
 
+## 2026-12-05 — Opus review of the ANAF list update: three rule decisions, build accepted
+
+**Done**
+- `check_absorbed_ids`: an `A` id whose CIF left the ANAF list goes to `merged_ids` of the record that has the CIF now. With no such record, the id is retired with a note on stderr (as a `P` id is). Test added.
+- `load_anaf`: `SECTORUL<digit>` gets a space (`SECTORUL1 AL MUNICIPIULUI BUCURESTI`, CIF 4505359, list of 01.11.2026).
+- Linker: a reviewed alias of the kind `former_name` is also a canonical name. Test added. Two rows have this kind: A26282150 and the new A2613672 `COMUNA BIRA`.
+- `curation/merges.csv`: `R11041804` (ROePAS, "Primaria Comunei Bira Neamt - Bara") into `A2613672`. Its canonical key holds the county word, so the alias does not catch it.
+- `tests/determinism.sh`: each build is its own line, so `set -e` stops on a failed build.
+
+**Measured** (01.11 build, check on; against the 01.10 build)
+- 28,301 records (28,266 before). All 16 dropped `A` ids are in `merged_ids` of `S<same CIF>`; none is retired.
+- `A2613672` has the six sources of the 01.10 build again (`anaf, roepas, registrul, declaratii, posturi, seap`, website `www.bira.ro`).
+- `A4505359` is `Administrație locală` again; the state tree roots are those of the 01.10 build.
+- The ANI, posturi and ROePAS rows of the 16 dropped bodies now link to nothing (the linker links only to ANAF): about 26 new `D` records.
+- 175 unit tests pass. `tests/determinism.sh` (fixed): identical CSV under two seeds.
+
+**Hard**
+- The alias tier is exact-name only. "COMUNA BIRA" did not catch "Primaria COMUNA BÎRA" until a `former_name` alias became a canonical name too.
+
+**Decided**
+- Trail a dropped `A` id by CIF, else retire it. Rationale: ANAF drops bodies every month (closed or reorganised schools). A stop on each one would block every monthly update. Cost: a dropped body with no other source leaves the build with only a note on stderr.
+- Fix the `SECTORUL1` typo at load time, not with a looser category rule. Rationale: four rules match `sectorul\b`; one fix at the source covers all of them. Cost: the displayed name differs from the ANAF text by one space.
+- `former_name` aliases are canonical names; other kinds stay exact only. Rationale: 63 aliases fold to a `uat:` key; indexing them all changes links that nobody reviewed. Cost: an acronym or short name of a UAT still needs an exact alias.
+
+## 2026-12-05 — ANAF list update check, `.xls` input, list of 01.11.2026 (Sonnet, brief `briefs/anaf-list-update.md`)
+
+**Done**
+- `scripts/consolidate.py`: constant `ANAF_XLSX` is now `ANAF_LIST` (`lista_ep_portal_01112026.xls`); `cell_text` (integral float to int) and `anaf_sheet_rows` (xlrd for `.xls`, openpyxl for `.xlsx`, by suffix); inline dependency `xlrd`; `copy_date` of `anaf` is `2026-11-01`.
+- `scripts/check_anaf_list.py` (stdlib): one `package_show` call, newest file against `ANAF_LIST`, exit 0/1/2, `--download` checks the size and prints the SHA-256.
+- `tests/test_anaf_list.py` (8 tests: cell values, file dates, sort, newer, current, errors). `tests/test_consolidate.py`: the `copy_date` test read a fixed date; it reads the value of `SOURCES` now. 173 unit tests pass.
+- Docs: `CLAUDE.md`, `docs/pipeline.md` (step 0, input row), `docs/external-lookups.md`, `docs/BACKLOG.md`.
+
+**Measured**
+- Reader parity (gate): the 01.10 `.xlsx` build and the 01.10 `.xls` build give a byte-identical `institutii.csv` (28,266 rows) and the same stderr summary (only uv lines differ).
+- ANAF rows: 13,485 (01.10) and 13,485 (01.11). CIFs added 16, removed 16. Kept CIFs with a changed name 31, county 0, UAT 2 (Bira to Bara; Vilcele to Valcele), address 35, parent set 1 (4331201 added to 55572034; 8 more rows only change the order), `cif_tva` 33 (29 filled, 4 replaced). Many name changes are `SCOALA PROFESIONALA` to `LICEUL TEHNOLOGIC`.
+- Build (check bypassed, see Hard): 28,306 records (+40). Added 71 ids: 16 `A`, 28 `D`, 16 `S`, 8 `P`, 2 `G`, 1 `R`. Removed 31 ids: 16 `A`, 8 `P`, 3 `D`, 3 `S`, 1 `G`. 15 of the non-`A` removed ids are now in `merged_ids` of an ANAF record. 183 kept rows changed.
+- State tree: nodes 14, members 64, attach 2 equal. `unclassified` 2 to 3 and one UAT root less: CIF 4505359 (name `SECTORUL1 ...`) lost its category.
+- Curation: no curation row names a removed id. The build did not stop on a curation row.
+- Determinism: two seeds give an identical CSV (bypassed build). `tests/determinism.sh` as written cannot test this build: it hides a failed build (`&&` under `set -e`) and compares old files.
+
+**Hard**
+- `consolidate.py` stops in `check_absorbed_ids`: 16 `A` ids of the 01.10 release are no record and have no trail. No rule retires an ANAF id. I changed no rule. I measured the build with a wrapper in the scratchpad that catches that one stop. The repo `institutii.csv` is the bypassed 01.11 build; the committed one is the 01.10 build.
+- The three backlog items above (blocked check, `SECTORUL1`, Bira) need an Opus decision.
+
+**Decided**
+- Read `.xls` directly (brief). `check_anaf_list.py --download` exits 1 when the saved file is newer than `ANAF_LIST`.
+- Assumption: the file date is the last 8 digits of the file name (`DDMMYYYY`); `created` is the fallback.
+- `lookup_status.py` was not run (geana not mounted). `status.csv` is unchanged; 3 records of the 01.11 build have no MF row (`no record 3`).
+
 ## 2026-12-05 — a UAT for records without `uat` (Sonnet, brief `briefs/uat-from-name.md`)
 
 **Done**
