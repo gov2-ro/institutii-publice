@@ -270,7 +270,9 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [x] ANAF list 01.11.2026: `SECTORUL1 AL MUNICIPIULUI BUCURESTI` (CIF 4505359). Done 2026-12-05: `load_anaf` puts a space after `SECTORUL`.
 - [x] ANAF list 01.11.2026: `Comuna Bira` is `Comuna Bara` (CIF 2613672; the `â` spelling of Bîra). Done 2026-12-05: a `former_name` alias
       `COMUNA BIRA` (the linker reads a `former_name` alias as a canonical name too) and a `merges.csv` row for `R11041804`.
-- [ ] Run `lookup_status.py` when geana is mounted: the 16 CIFs that left the ANAF list of 01.11.2026 are `S` records now and have no MF status.
+- [-] Run `lookup_status.py` for the 16 CIFs that left the ANAF list of 01.11.2026 (`S` records now, no MF status). Dropped 2026-12-05:
+      the newest MF release on data.gov.ro is the July 2026 update (snapshot 2026-06-11), older than the ANAF change. It cannot show
+      a November closure. Run `lookup_status.py` again when MF publishes a newer release. The MF files are on geana only (not on DCx2).
 - [ ] Run `transparenta_compare.py` (step 11 of `pipeline.md`) after the ANAF list of 01.11.2026. Not run yet.
 - [ ] Add source snapshots and a reproducible release manifest. Add refresh rules to the ROePAS detail cache.
       Keep historical names and organizational units distinct from confirmed current legal entities.
