@@ -1,5 +1,26 @@
 # Activity log
 
+## 2026-12-06 — SIRUTA rebuild with the core-assets aliases (Opus, Zeus brief `briefs/2026-12-06-zeus-siruta-aliases-rebuild.md`)
+
+**Done**
+- Rebuilt with `../core-assets/data/geo/uat-aliases.csv` of core-assets `bff68c3` (148 rows, 140 new, made from our `siruta-review.csv`). No code change in `consolidate.py`.
+- Checked: `siruta_match` keeps only the candidates in the record county, so an alias matches inside its own county only (the six names in two counties, `Sfantul Gheorghe`, `Cindesti`...). New test case: `Brazii` in Cluj gives no code.
+
+**Measured** (before → after; 28,270 records)
+- Records with `uat`: 18,339 → 18,412. With `siruta`: 17,958 → 18,363. With `uat` and no code: 381 → 49 (distinct county/uat pairs 183 → 43; review rows 44, with 1 `methods disagree`).
+- Stderr: the seat rule 15,965 of 16,014 (99.7 %); uat-from-name 2,398 (name 2,340, mf 58; was 2,327).
+- Changed rows: 332 get `siruta` only; 73 get `uat`, `uat_source`, `siruta` from the name rules (an alias now lets d2 or d1-fix match); 45 records of the name rules take a new `uat` label with the same code (the label is the most frequent `uat` text of the code in the county; the old-spelling ANAF records now have the code, so their label wins, for example `Comuna Pirjol` for `Parjol`). 1 record changes `uat_source` mf → name (`Comuna Vinatori`, Iasi; both rules agree now).
+- 1 code changes: `D019fa99d` COMUNA BISTRITA BIRGAULUI, Bistrita Nasaud: 32394 (Municipiul Bistrita) → 32633 (Bistrita Bargaului). The old code was wrong: d2 tried `bistrita birgaului` (no match), then `bistrita`. The alias fixes it.
+- Unit tests pass; `tests/determinism.sh`: identical CSV under two seeds.
+
+**Hard**
+- d2 falls back to a shorter place name when the long one has no match. With an old spelling this gave one wrong code (above). The precision of the spike (99.85 %) holds, but the fallback is the weak point if a place name is missing from SIRUTA and aliases.
+
+**Decided**
+- The 22 pairs that name a place of another county (`Bucuresti` as `uat` in 10 counties, Arges `Brasov`, Harghita `Cluj-Napoca`...) get no code and no curation row. Rationale: the source mixes the county and the place, and we do not know which one is wrong; a wrong code is worse than none. Cost: about 25 records stay without a code.
+- The 9 pairs with no clear UAT (`Racajdia`, `Heresti`, `Altana`...) stay in the queue for a person with a second source. No owner decision is needed.
+- The labels follow the old ANAF spelling where the ANAF records hold it. Rationale: one label per place in the explorer. Cost: some labels show `i` for `â`.
+
 ## 2026-12-06 — CNSP names as search aliases; publish (Opus)
 
 **Done**

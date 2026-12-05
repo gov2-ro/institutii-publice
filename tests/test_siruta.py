@@ -51,6 +51,7 @@ class SirutaTest(unittest.TestCase):
         self.assertEqual(code("Municipiul Tirgu Mures", "Mures"), ("", "unmatched"))   # from the review file: old spelling
         self.assertEqual(code("Comuna Pirscoveni", "Olt"), ("", "unmatched"))
         self.assertEqual(code("Comuna Sfantul Gheorghe", "Ialomita"), ("", "unmatched"))
+        self.assertEqual(code("Brazii", "Cluj"), ("", "unmatched"))       # an alias matches inside its own county only
 
     def test_apply(self):
         recs = [{"county": "Cluj", "uat": "Municipiul Cluj-Napoca"}, {"county": "Cluj", "uat": ""},
