@@ -97,3 +97,15 @@ class Cnsp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CnspAliases(unittest.TestCase):
+    def test_new_name_becomes_alias_without_prefix(self):
+        rec = {"name": "MINISTERUL FINANTELOR", "aliases": ["MF"]}
+        c.add_cnsp_aliases(rec, ["MF-Agentia Nationala de Administrare Fiscala", "Ministerul Finantelor"])
+        self.assertEqual(rec["aliases"], ["Agentia Nationala de Administrare Fiscala", "MF"])
+
+    def test_same_name_adds_nothing(self):
+        rec = {"name": "Ministerul Culturii"}
+        c.add_cnsp_aliases(rec, ["MINISTERUL CULTURII"])
+        self.assertNotIn("aliases", rec)

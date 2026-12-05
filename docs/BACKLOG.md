@@ -500,8 +500,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 ## Inbox from ciulei: CNSP links
 <!-- ciulei:cnsp-links -->
 - [x] Built 2026-12-05 (brief `briefs/anaf-relink-and-cnsp.md`, 929c95e, v0.93.0): 386 of 564 rows link (195 exact, 157 `record`); see the activity log. Published 2026-12-06 (data 2026-12-05T21:37:29Z); ciulei told.
-      Waits for owner: store the CNSP names too? servpub1 reads Law 179/2022 (art. 9(1), 11(1), 11(4)) as free reuse of CNSP data, and shows the names with the source.
-      org and ciulei store ids only, because no licence text was found on 2026-12-05. A yes adds a `NOTICE` entry and maybe a name column.
+      Names: pax said yes on 2026-12-06 (reuse under Law 179/2022). A linked CNSP name that differs from the record name is a search alias of the record; `NOTICE` 8a and `SOURCES` updated.
       Request of ciulei (2026-12-05, relayed for pax): link the 568 CNSP institutions
       (serviciipublice.gov.ro) to org records, for the servpub1 crosswalk (ciulei XW-11).
       Full request: `../ciulei/docs/consolidation/requests/institutii-publice.md` § 1 (ciulei 62d5b18).

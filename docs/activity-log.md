@@ -1,5 +1,20 @@
 # Activity log
 
+## 2026-12-06 — CNSP names as search aliases; publish (Opus)
+
+**Done**
+- Owner decision (pax, 2026-12-06): org reuses the CNSP institution names under Law 179/2022 (art. 9(1), 11(1), 11(4)), the reading of servpub1.
+- `add_cnsp_aliases` in `consolidate.py`: in the ANAF step, a linked CNSP name (ministry prefix removed) that differs from the record name becomes an alias. Tests: `CnspAliases` (2).
+- `NOTICE` 8a, the `SOURCES` entry `cnsp`, `CLAUDE.md`, `docs/pipeline.md`.
+
+**Measured**
+- 28 records get a new alias (26 also a new `aliases_unique` value). No other field changes. 28,270 records; 387 CNSP rows link.
+- Unit tests pass; `tests/determinism.sh` gives an identical CSV under two seeds.
+
+**Decided**
+- The names go into `aliases`, not into a new column. Rationale: the explorer search reads `aliases`; ciulei and servpub1 have the names by id already. Cost: the CSV does not pair each name with its id.
+- The last pass (`record`) adds no alias: its name already folds to a name or alias of the record.
+
 ## 2026-12-06 — CNSP: the labour ministry links by its former name (Opus)
 
 **Done**

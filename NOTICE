@@ -28,7 +28,9 @@ The same data is in metadata.json (keys "sources" and "licence_note").
 8. posturi.gov.ro (Guvernul României). Terms not readable on 2026-11-05 and 2026-11-23.
 8a. Catalogul Național al Serviciilor Publice (serviciipublice.gov.ro), Autoritatea pentru Digitalizarea României. Copy of 2026-12-05.
    No licence or terms found on 2026-12-05. The site footer says "© 2026 Autoritatea pentru Digitalizarea României".
-   We publish only the institution id of the catalogue, linked by name to our records. No content of the catalogue.
+   We read Law 179/2022 (art. 9(1), 11(1), 11(4)) as free reuse of this public-sector data (owner decision 2026-12-06).
+   We publish the institution id of the catalogue, linked by name to our records, and the institution name as a search alias.
+   We publish no other content of the catalogue. Source: Catalogul Național al Serviciilor Publice, ADR.
 9. Maps: geo-spatial.org, from data of ANCPI. Version 2025-03-26.
    The page footer of geo-spatial.org states CC BY-SA 4.0. The catalogue record (edition 2025-05-05) states CC BY 4.0.
    We apply the stricter text. The map files are under CC BY-SA 4.0, not under EUPL.

@@ -1148,6 +1148,16 @@ def link_cnsp(linker, name, parent_name):
     return tier, idx, score, cands
 
 
+def add_cnsp_aliases(rec, names):
+    """Add the CNSP names (prefix removed) that differ from the record name to `aliases`, so the explorer search finds them.
+    Only the ANAF step calls it: a row of the last pass (`record`) already folds to a name or alias of its record.
+    The owner accepted the reuse of the CNSP names under Law 179/2022 (2026-12-06)."""
+    new = {cnsp_link_name(n) for n in names} - {""}
+    new = {n for n in new if fold(n) != fold(rec["name"])}
+    if new:
+        rec["aliases"] = sorted({*rec.get("aliases", []), *new})
+
+
 def link_cnsp_records(linker, review, records):
     """The last CNSP pass, after all merges. A row of `review` with the reason `no candidate`, `weak candidate` or `tokens in
     default county` links to the one record whose folded name or folded alias equals the folded CNSP name (prefix removed): in
@@ -2687,6 +2697,7 @@ def main():
         if cn:
             rec["cnsp_ids"] = sorted((r["id"] for _, r in cn), key=int)
             rec["link_cnsp"] = min((t for t, _ in cn), key=TIER_RANK.get)
+            add_cnsp_aliases(rec, [r["name"] for _, r in cn])
         records.append(rec)
 
     def standalone_link(cands):
@@ -2951,9 +2962,9 @@ SOURCES = [
      "licence": "terms not readable on 2026-11-05 and 2026-11-23", "url": "https://posturi.gov.ro/",
      "copy_date": "2026-11-23", "changes": "Employer name, county, locality and number of postings only."},
     {"id": "cnsp", "name": "Catalogul Național al Serviciilor Publice", "publisher": "Autoritatea pentru Digitalizarea României",
-     "licence": "No licence or terms found on 2026-12-05 (site footer: © 2026 Autoritatea pentru Digitalizarea României)",
+     "licence": "No licence or terms found on 2026-12-05 (site footer: © 2026 Autoritatea pentru Digitalizarea României); reuse under Law 179/2022 (art. 9(1), 11(1), 11(4)), owner decision 2026-12-06",
      "url": "https://serviciipublice.gov.ro", "copy_date": "2026-12-05",
-     "changes": "Only the institution id, linked by name; no content of the catalogue."},
+     "changes": "The institution id, linked by name, and the institution name as a search alias of the record; no other content of the catalogue."},
     {"id": "maps", "name": "Limite administrative UAT", "publisher": "geo-spatial.org, from ANCPI data",
      "licence": "CC BY-SA 4.0 (page footer of geo-spatial.org; applied, the stricter text); CC BY 4.0 (catalogue record, edition 2025-05-05)",
      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
