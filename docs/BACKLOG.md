@@ -263,6 +263,9 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       The current record exposes only the best link tier per source, which can hide mixed match quality.
 - [x] Surface input checksums, sizes, file dates and capped ANI exports in `metadata.dataset` and the
       "Despre date" panel. Document how to obtain ignored inputs (CLAUDE.md / AGENTS.md).
+- [ ] ANAF list: no update check exists. data.gov.ro `listaentitatipublice` has the list of 01.11.2026
+      (resource `30a44a72`, `.xls`, created 2026-11-06); we read the list of 01.10.2026 (`.xlsx`). Check of 2026-12-05.
+      Add a check script (CKAN `package_show`, newest resource vs `metadata.dataset`). Decide `.xls` input (xlrd) or a conversion step.
 - [ ] Add source snapshots and a reproducible release manifest. Add refresh rules to the ROePAS detail cache.
       Keep historical names and organizational units distinct from confirmed current legal entities.
 - [ ] Review the 236 records with `match_candidates`. Most are exact-name duplicates in ANAF (two
