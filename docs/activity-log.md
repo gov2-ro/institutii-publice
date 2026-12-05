@@ -1,5 +1,23 @@
 # Activity log
 
+## 2026-12-05 — county map joins by SIRUTA code (Sonnet, brief `briefs/siruta-map-join.md`)
+
+**Done**
+- `write_explorer_data`: row key `sr` (SIRUTA code, a number), omitted when empty. 15,633 of 28,266 rows have it. Test `ExplorerSirutaKeyTest` in `tests/test_siruta.py`.
+- `explorer/index.html`: `labelCodes(county)` gives a label a code only if all its coded records agree. `join(u, code)` takes the shape with `g.s === code`, else the name join (`nameJoin`, unchanged). `mapJoin()` also returns `labels.byCode`, `labels.byName`, `labels.conflicts`.
+- `CLAUDE.md`: `sr` added to the row-key list.
+
+**Measured**
+- Labels matched: 3,291 of 3,333 before, 3,292 after (gain: Bihor | Abramut). By code 3,147, by name 145. Conflicts (code and name give two shapes): 0. ANAF UAT roots matched 3,225 of 3,228, before and after (same 3 unmatched).
+- Note lines of Cluj, Mures, Bucuresti, Caras Severin and Mehedinti: identical before and after (47/47, 45/46, 6/6, 47/48, 5/6). Bucuresti unmatched labels are the same; the label with only the override code 179132 has no shape with that code, so it stays unmatched.
+- `reachableRoots` equals `expectedRoots`. No console error. 155 unit tests pass. Determinism passes. `institutii.csv` and the stderr summary are unchanged.
+
+**Hard**
+- The browser cached `rows.json`; the first "after" run showed 0 by code. A reload with `cache: 'reload'` fixed it.
+
+**Decided**
+- Nothing new. Assumption: `labelCodes` reads all rows of the county, including radiat rows, so the map and `mapJoin` agree.
+
 ## 2026-12-03 — curated SIRUTA override; fiscal subunits leave the local-authority families (Opus)
 
 **Done**
@@ -9,7 +27,7 @@
 
 **Measured**
 - 16 records lose a family (8 Municipiu, 3 Comună, 2 Oraș, 2 Primărie, 1 Sector), for example S24004662 "Comuna Livezile-Activitate economica". No other field changes. A4267117 `siruta` 179187 → 179132. Summary: only the siruta line changes ("curated 1").
-- Now no UAT has two CIF records in the families Comună, Oraș or Municipiu (before: Livezile, 5167). 157 unit tests pass; determinism passes.
+- Now no UAT has two CIF records in the families Comună, Oraș or Municipiu (before: Livezile, 5167). 154 unit tests pass (corrected 2026-12-05: this entry said 157); determinism passes.
 
 **Decided**
 - Owner, 2026-12-03: a curated override, not a second column for the governed UAT. Cost of the alternative: a second meaning for consumers, for one case. The column stays "the seat", except for reviewed rows.

@@ -101,6 +101,20 @@ class CuratedSirutaTest(unittest.TestCase):
                 c.apply_curated_siruta(self.recs, self.index, self.write(text))
 
 
+class ExplorerSirutaKeyTest(unittest.TestCase):
+    def test_sr_key(self):
+        import json
+        base = {"category": "Altele", "family": None, "address": None, "cif_tva": None, "county": "Cluj", "uat": "x",
+                "cif": "1", "name": "n", "sources": ["anaf"], "parents": [], "possible_duplicate_of": "", "link": {}}
+        recs = [{**base, "id": "A1", "siruta": "54975"}, {**base, "id": "A2", "siruta": ""}, {**base, "id": "A3"}]
+        tmp = Path(tempfile.mkdtemp())
+        c.write_explorer_data(tmp, recs)
+        rows = {r["i"]: r for r in json.loads((tmp / "rows.json").read_text(encoding="utf-8"))}
+        self.assertEqual(rows["A1"]["sr"], 54975)
+        self.assertNotIn("sr", rows["A2"])
+        self.assertNotIn("sr", rows["A3"])
+
+
 class EconomicUnitFamilyTest(unittest.TestCase):
     def test_subunit_has_no_local_family(self):
         recs = [{"id": "A1", "name": "COMUNA LIVEZILE", "category": c.LOCAL, "county": "Alba", "uat": "Comuna Livezile"},

@@ -2659,6 +2659,7 @@ def write_explorer_data(out_dir, records):
             "us": USAT_CODE.get(r.get("uat_source") or r.get("county_source")), "st": STATUS_CODE.get(r.get("status")), "sd": r.get("status_date") if r.get("status") in STATUS_CODE else None, "nc": 1 if r["cif"] and r.get("cif_source", "anaf") != "anaf" else None, "mi": r.get("merged_ids"),
             "ps": r.get("posturi_slugs"), "pp": r.get("posturi_postings"), "lp": r["link"].get("posturi"),
             "tz": r.get("tipizatul_name"), "pt": 1 if r.get("parent_source") == "transparenta" else None,
+            "sr": int(r["siruta"]) if str(r.get("siruta") or "").isdigit() else None,
         }
         for k, v in optional.items():
             if v is None or v == "" or v == []:           # a known 0 (pc, po) stays: it differs from unknown

@@ -158,7 +158,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [ ] 3 ANAF UAT roots and 13 locality labels still have no map shape (`explorer.mapJoin()`): Berzasca, Simnihaiul
       de Cimpie, Vartoapele, "Stefanesti Stefanesti", "Municipiul Orsova - Mehedinti", Abramut (absent from the
       LAU file). A SIRUTA join would remove the name matching; the map files carry SIRUTA in `s`.
-- [ ] Map join by SIRUTA: add a `siruta` key to `rows.json` and join the UAT map on `s` instead of the name. Needs an explorer change (owner). From the `siruta` column (2026-12-03).
+- [x] Map join by SIRUTA: row key `sr`; the county map joins a label by code first, by name when no code (brief `briefs/siruta-map-join.md`, built 2026-12-05, not yet published). 3,147 labels join by code, 145 by name, 0 conflicts. One more label matched (Bihor | Abramut).
 - [ ] SIRUTA follow-ups (2026-12-03): (1) rebuild after core-assets adds the old-spelling aliases (Tirgu Mures, Sfantul Gheorghe...; ciulei request § 3) and measure the 383 records without a code again;
       (2) about 12,250 records have no `uat`, so no code: a code from the address or the name is possible; (3) compare the codes with the edition SIRUTA_s1 2026 of uat.gov2.ro when core-assets has it.
 - [ ] Confirm the origin and licence of `ro_admin_lau_simplified_polygon.geojson` (copied from the owner's

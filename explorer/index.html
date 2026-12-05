@@ -1028,14 +1028,24 @@
         for (const c of counties) ix[c] = await uatIdx(c);
         const feats = countyFeatures(g), found = new Set(feats.map(x => x.name).filter(Boolean));
         const roots = ST.uat.map(c => byCif.get(c)).filter(r => r && r.county && r.u);
-        const bad = (c, u) => !(ix[c] && ix[c].join(u));
+        const lc = {}; for (const c of counties) lc[c] = labelCodes(c);
+        const hit = (c, u) => ix[c] && ix[c].join(u, lc[c].get(u));
+        const bad = (c, u) => !hit(c, u);
         const rootBad = roots.filter(r => bad(r.county, r.u)).map(r => `${r.county} | ${r.u}`);
         const labels = new Map(); for (const r of rows) if (r.county && r.u) labels.set(r.county + ' | ' + r.u, [r.county, r.u]);
         const labBad = [...labels].filter(([, [c, u]]) => bad(c, u)).map(([k]) => k);
+        let byCode = 0, byName = 0; const conflicts = [];
+        for (const [, [c, u]] of labels) {
+          const code = lc[c].get(u), e = ix[c] && ix[c].join(u, code);
+          if (!e) continue;
+          const n = ix[c].nameJoin(u);
+          if (code && ix[c].byCode.has(code)) byCode++; else byName++;
+          if (code && n && e !== n) conflicts.push({ county: c, label: u, code, byCode: e.g.l, byName: n.g.l });
+        }
         const seatMissing = Object.keys(SEATS).filter(c => !rows.some(r => r.county === c && r.u && uatKind(c, r.u) === 'seat'));
         return { counties: { matched: counties.filter(c => found.has(c)).length, total: counties.length, unmatched: counties.filter(c => !found.has(c)) },
           roots: { total: ST.uat.length, withLabel: roots.length, matched: roots.length - rootBad.length, unmatched: rootBad },
-          labels: { total: labels.size, matched: labels.size - labBad.length, unmatched: labBad }, seatMissing, seats: Object.keys(SEATS).length };
+          labels: { total: labels.size, matched: labels.size - labBad.length, unmatched: labBad, byCode, byName, conflicts }, seatMissing, seats: Object.keys(SEATS).length };
       },
       csv: () => buildCsv(selection()),
       selectionIds: () => selection().map(r => r.id),
@@ -1327,7 +1337,8 @@
         return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
       };
       const cache = new Map();
-      const join = u => {
+      const byCode = new Map(list.filter(e => e.g.s != null).map(e => [Number(e.g.s), e]));
+      const nameJoin = u => {
         if (cache.has(u)) return cache.get(u);
         const [k, n] = uatParts(u), ln = looseName(n);
         const pick = l => l.find(e => e.k === k) || (l.length === 1 ? l[0] : null);
@@ -1336,7 +1347,18 @@
         cache.set(u, res);
         return res;
       };
-      return { join, list };
+      /* the code first (when one entry of the file has it), else the name */
+      const join = (u, code) => (code && byCode.get(code)) || nameJoin(u);
+      return { join, nameJoin, byCode, list };
+    }
+    /* code of a label: the code of its records, only if every record of the label with a code has the same one */
+    function labelCodes(county) {
+      const m = new Map();
+      for (const r of rows) {
+        if (r.county !== county || !r.u || !r.sr) continue;
+        m.set(r.u, m.has(r.u) && m.get(r.u) !== r.sr ? 0 : r.sr);
+      }
+      return m;
     }
     const uatIdx = county => !COD[county] ? Promise.resolve(null)
       : UAT_IX[county] || (UAT_IX[county] = gis(`uat/${COD[county]}.json`).then(buildUatIndex).catch(e => { delete UAT_IX[county]; throw e; }));
@@ -1364,8 +1386,9 @@
         for (const r of rows) if (r.county === county && pass(r, 'uat')) { if (r.u) counts.set(r.u, (counts.get(r.u) || 0) + 1); else noU++; }
         const shapes = new Map();                                  // entry -> { count, best label }
         let unmatched = 0;
+        const codes = labelCodes(county);
         for (const [u, n] of counts) {
-          const e = ix.join(u);
+          const e = ix.join(u, codes.get(u));
           if (!e) { unmatched++; continue; }
           const s = shapes.get(e) || { count: 0, best: u, bestN: 0 };
           s.count += n; if (n > s.bestN) { s.best = u; s.bestN = n; }
