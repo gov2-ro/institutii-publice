@@ -1,5 +1,25 @@
 # Activity log
 
+## 2026-12-06 — Night: transparenta.eu API moved; fetch stop fix; live check by version.txt (Opus)
+
+**Done**
+- `transparenta_compare.py` (step 11 after the ANAF list of 01.11.2026): stopped at once, HTTP 404 from `api.transparenta.eu/graphql`. It left an empty `entities-2026-12-06.jsonl`. Opus moved it to the scratchpad before any rebuild.
+- `fetch` writes `<file>.part` and renames it only after the last page. Tests: `tests/test_transparenta_compare.py` (3; no network).
+- `publish_pages.sh` writes `version.txt` (source commit and `generated_at`) into the site; the live check reads it. Docs: `CLAUDE.md`, `pipeline.md`.
+- 9 logged requests to find the new API (`external-lookups.md`). Not found.
+
+**Measured**
+- The site sets `VITE_API_URL` = `https://transparenta.eu` at run time; `POST /graphql` there is also 404. The new client has a sign-in layer (Clerk) and a "gated" mode. The site offers an MCP endpoint (`/connect/mcp`).
+- Unit tests pass. No rebuild by Opus tonight (institutii-publice-3a owns the rebuilds in the shared working tree).
+
+**Hard**
+- `consolidate.py` reads the newest `entities-*.jsonl`. An empty newest file would drop every `T` record and every transparenta parent, with no error. The fix is in the fetch; `consolidate.py` has no guard yet.
+- Two sessions shared one working tree. They split the files by owner and staged named files only.
+
+**Decided**
+- Stop the API search after 9 requests. Rationale: the API may need an account or a key, and that is the owner's choice. Cost: the build keeps the entity cache of 2026-11-23.
+- `version.txt` instead of a field in `metadata.json`. Rationale: `metadata.json` is a build output, and the commit is known only at publish time. Cost: one more file on the site.
+
 ## 2026-12-06 — SIRUTA rebuild with the core-assets aliases (Opus, Zeus brief `briefs/2026-12-06-zeus-siruta-aliases-rebuild.md`)
 
 **Done**
