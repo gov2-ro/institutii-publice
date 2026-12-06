@@ -43,7 +43,7 @@
 - Unit tests pass. No rebuild by Opus tonight (institutii-publice-3a owns the rebuilds in the shared working tree).
 
 **Hard**
-- `consolidate.py` reads the newest `entities-*.jsonl`. An empty newest file would drop every `T` record and every transparenta parent, with no error. The fix is in the fetch; `consolidate.py` has no guard yet.
+- `consolidate.py` reads the newest `entities-*.jsonl`. An empty newest file would drop every `T` record and every transparenta parent, with no error. Fixed in two places (owner yes, 2026-12-06): the fetch writes `.part`, and `load_transparenta` skips an empty or unreadable newest file with a warning and uses the newest file with entities (tests: `LoaderGuardTest`, 3). The rebuild gives the same CSV as v0.98.0.
 - Two sessions shared one working tree. They split the files by owner and staged named files only.
 
 **Decided**

@@ -79,7 +79,7 @@ Inputs -> `scripts/consolidate.py` -> `data/consolidated/`:
   record between families. A missing `status.csv` skips the source with a warning.
 - **transparenta.eu** `data/transparenta/entities-*.jsonl` (newest), `last-report-*.jsonl`, `anaf-*.json`: the cached files of
   `scripts/transparenta_compare.py` (`--last-report`, `--candidates`; ignored, local). `consolidate.py` makes no network call and
-  never asks for `profile`. A missing file skips the source with a warning. Two rules, no curation rows. **New records:** an entity
+  never asks for `profile`. A missing file skips the source with a warning. An empty or unreadable newest `entities-*.jsonl` is skipped with a warning; the newest file with entities is used. Two rules, no curation rows. **New records:** an entity
   becomes `T<cui>` (`cif_source` `transparenta`) when no record has its CUI (`cif` or `cif_tva`), its latest report is in the current
   year or the year before, ANAF says active, MF does not say `radiat`, `fuzionat` or `in_lichidare`, name and county agree with ANAF,
   and a parent is a record of ours (the `add` rule of `build_candidates`). Name, address and county come from the ANAF cache.

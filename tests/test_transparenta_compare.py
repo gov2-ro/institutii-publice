@@ -59,5 +59,40 @@ class FetchTest(unittest.TestCase):
             self.assertFalse(os.path.exists(path + ".part"))
 
 
+class LoaderGuardTest(unittest.TestCase):
+    """consolidate.load_transparenta: an empty or broken newest entities file never replaces a good one."""
+
+    def make(self, d, files):
+        import json as j
+        for name, text in files.items():
+            Path(d, name).write_text(text, encoding="utf-8")
+        Path(d, "last-report-2026-11-23.jsonl").write_text(j.dumps({"cui": "1", "found": True}) + "\n", encoding="utf-8")
+        Path(d, "anaf-2026-11-23.json").write_text("{}", encoding="utf-8")
+
+    def good(self):
+        import json as j
+        return j.dumps({"offset": 0, "limit": 100, "response": page([{"cui": "1"}, {"cui": "2"}], False)}) + "\n"
+
+    def test_empty_newest_file_falls_back(self):
+        import consolidate as c
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d, {"entities-2026-11-23.jsonl": self.good(), "entities-2026-12-06.jsonl": ""})
+            got = c.load_transparenta(Path(d))
+        self.assertEqual(set(got["entities"]), {"1", "2"})
+
+    def test_broken_newest_file_falls_back(self):
+        import consolidate as c
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d, {"entities-2026-11-23.jsonl": self.good(), "entities-2026-12-06.jsonl": "{not json\n"})
+            got = c.load_transparenta(Path(d))
+        self.assertEqual(set(got["entities"]), {"1", "2"})
+
+    def test_only_empty_files_skip_the_source(self):
+        import consolidate as c
+        with tempfile.TemporaryDirectory() as d:
+            self.make(d, {"entities-2026-12-06.jsonl": ""})
+            self.assertIsNone(c.load_transparenta(Path(d)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -495,7 +495,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [ ] create /llms.txt, then let ~/devbox/gov2/gov2.ro know, to update their llms.txt - or submit an issue to [gov2-ro/gov2-alpha-sunrise](https://github.com/gov2-ro/gov2-alpha-sunrise)
 
 ## Waits for owner (night of 2026-12-06)
-- [ ] Waits for owner: publish v0.96.0 (main 61a89ef, the SIRUTA rebuild with the core-assets aliases) to org.gov2.ro. It codes 332 more records and fixes 1 wrong code. Tests and the determinism check pass. Question relayed by Zeus on 2026-12-06. After the publish, tell ciulei once.
+- [x] Published 2026-12-06 with v0.99.0 (owner yes). Was: publish v0.96.0 (main 61a89ef, the SIRUTA rebuild with the core-assets aliases) to org.gov2.ro. It codes 332 more records and fixes 1 wrong code. Tests and the determinism check pass. Question relayed by Zeus on 2026-12-06. After the publish, tell ciulei once.
 
 ## Inbox from ciulei
 <!-- ciulei:posturi-unmatched -->

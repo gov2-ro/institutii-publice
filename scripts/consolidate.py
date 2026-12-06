@@ -2109,7 +2109,8 @@ def load_transparenta(directory=None):
     """The cached files of scripts/transparenta_compare.py in data/transparenta/: the newest `entities-*.jsonl`,
     `last-report-*.jsonl` and `anaf-*.json`. -> {"entities": {cui: node}, "last": {cui: row}, "anaf": {cui: dict or None}},
     or None when a file is missing (the input is not in git; the source is skipped with a warning).
-    Makes no network call. Each file goes to the `dataset` block."""
+    Makes no network call. Each file goes to the `dataset` block. An empty or unreadable newest `entities-*.jsonl` is
+    skipped with a warning, and the newest file with entities is used (a stopped fetch once left an empty file)."""
     import transparenta_compare as tc
     directory = directory or TRANSPARENTA_DIR
     paths = {k: sorted(directory.glob(g)) for k, g in (("entities", "entities-*.jsonl"),
@@ -2118,7 +2119,21 @@ def load_transparenta(directory=None):
         print(f"warning: {directory} lacks {[k for k, v in paths.items() if not v]}, transparenta source skipped",
               file=sys.stderr)
         return None
-    entities, last = tc.read_entities(paths["entities"][-1]), tc.read_last_reports(paths["last"][-1])
+    entities = None
+    for path in reversed(paths["entities"]):          # newest first; an empty or broken cache never replaces a good one
+        try:
+            entities = tc.read_entities(path)
+        except (ValueError, KeyError, TypeError) as e:
+            print(f"warning: {path.name} is unreadable ({type(e).__name__}), an older entities file is used", file=sys.stderr)
+            continue
+        if entities:
+            paths["entities"] = [path]
+            break
+        print(f"warning: {path.name} has no entity, an older entities file is used", file=sys.stderr)
+    if not entities:
+        print(f"warning: {directory} has no entities file with entities, transparenta source skipped", file=sys.stderr)
+        return None
+    last = tc.read_last_reports(paths["last"][-1])
     anaf = json.loads(paths["anaf"][-1].read_text(encoding="utf-8"))
     for key, rows in (("entities", len(entities)), ("last", len(last)), ("anaf", len(anaf))):
         path = paths[key][-1]
