@@ -7,7 +7,7 @@
 #
 # Preflight (also in the dry run): the tests pass; scripts/, curation/, explorer/, NOTICE and institutii.csv have no
 # uncommitted change; dataset.build_hash of metadata.json equals the hash of the same files at HEAD.
-# After a real push, the script polls the live metadata.json for 3 minutes and prints the record count.
+# After a real push, the script polls the live version.txt (source commit + data time) for 3 minutes and prints the record count.
 #
 # The gh-pages branch holds one commit, replaced on each publish (force push): the data does not
 # accumulate in git history. The commit message names the source commit and the data generation time.
@@ -78,6 +78,9 @@ touch "$site/.nojekyll"
 
 generated=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["dataset"]["generated_at"])' "$site/metadata.json")
 src=$(git rev-parse --short HEAD)
+# version.txt changes with each publish (source commit + data time); the live check reads it, as a page-only publish keeps generated_at
+stamp="$src $generated"
+echo "$stamp" > "$site/version.txt"
 echo "site: $(du -sh "$site" | cut -f1), $(find "$site" -type f | wc -l | tr -d ' ') files; source $src; data $generated" >&2
 
 if [ $dry = 1 ]; then
@@ -97,16 +100,16 @@ git push --force "$REMOTE" "$BRANCH"
 echo "published $src to $REMOTE/$BRANCH -> https://$DOMAIN" >&2
 
 # Check the live site: poll for at most 3 minutes. A lag of Pages or Cloudflare gives a warning, not a failure.
-live_url="https://$DOMAIN/metadata.json"
+live_url="https://$DOMAIN/version.txt"
 tries=0
 while [ $tries -lt 18 ]; do
-  live=$(curl -fsS --max-time 15 "$live_url?t=$(date +%s)" 2>/dev/null | python3 -c 'import json, sys; print(json.load(sys.stdin)["dataset"]["generated_at"])' 2>/dev/null || true)
-  if [ "$live" = "$generated" ]; then
+  live=$(curl -fsS --max-time 15 "$live_url?t=$(date +%s)" 2>/dev/null | head -n 1 || true)
+  if [ "$live" = "$stamp" ]; then
     count=$(curl -fsS --max-time 60 "https://$DOMAIN/rows.json?t=$(date +%s)" | python3 -c 'import json, sys; print(len(json.load(sys.stdin)))' 2>/dev/null) || count="an unknown number of"
-    echo "live check passed: https://$DOMAIN serves data $generated with $count records" >&2
+    echo "live check passed: https://$DOMAIN serves source $src, data $generated, with $count records" >&2
     exit 0
   fi
   tries=$((tries + 1))
   sleep 10
 done
-echo "WARNING: after 3 minutes https://$DOMAIN does not serve data $generated (it serves: ${live:-nothing}). The push is done. Pages or Cloudflare can lag: check the site later." >&2
+echo "WARNING: after 3 minutes https://$DOMAIN does not serve source $src with data $generated (version.txt: ${live:-nothing}). The push is done. Pages or Cloudflare can lag: check the site later." >&2

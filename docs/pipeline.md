@@ -149,7 +149,7 @@ The script stops with an error and writes no output after that point.
 
 The build hash is a SHA-256 over `scripts/consolidate.py` and each `curation/*.csv`, in sorted path order (path, length and content of each file). `consolidate.py` writes it as `dataset.build_hash`. `publish_pages.sh` calls the same function, `build_hash`, on the files of `HEAD`. The checks run in the dry run too. The hash depends on the content, so you can build before or after the commit. If the hash differs, run `uv run scripts/consolidate.py` on the committed files.
 
-After a real push, `publish_pages.sh` polls `https://org.gov2.ro/metadata.json` for at most 3 minutes. If `dataset.generated_at` matches, it prints the record count of the live `rows.json`. If not, it prints a warning and exits 0, because the push is done and Pages or Cloudflare can lag.
+After a real push, `publish_pages.sh` polls `https://org.gov2.ro/version.txt` for at most 3 minutes. The file holds the source commit and `dataset.generated_at`. If both match, it prints the record count of the live `rows.json`. If not, it prints a warning and exits 0, because the push is done and Pages or Cloudflare can lag.
 
 ### The build warns and continues
 
@@ -214,7 +214,7 @@ A rule enters only after a sample read by eye, with the result in the activity l
 - The build hash covers `scripts/consolidate.py` and `curation/*.csv` only. A change to another script or to an input file does not change it.
 - No check runs in CI. CI cannot rebuild the data, because the inputs are not in git.
 - The browser checks are by hand. No check confirms that every link of `organizare.html` opens a non-empty view.
-- The check after a push compares only `dataset.generated_at` and counts the live records. It does not compare the live files with `main`.
+- The check after a push compares the source commit and `dataset.generated_at` (`version.txt`) and counts the live records. It does not compare the live files with `main`.
 - Only our own contribution (selection, matching, families, categories, curation files) is offered under EUPL v1.2. The terms of several sources are unclear, and the ROePAS terms forbid scraping. See [reports/source-licences.md](reports/source-licences.md) and `NOTICE`. The map files stay under CC BY-SA 4.0.
 - The page CSV export has no `status` column.
 

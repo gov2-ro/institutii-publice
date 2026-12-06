@@ -280,7 +280,9 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       A9887365, A33561026 are `S` records now; their posturi slugs are `P` records. Proposed rule (Opus): the linker takes the
       ANAF names of the last release (the tagged `institutii.csv`) as `former_name` aliases of the same CIF. A dropped CIF needs a
       linker target that resolves to `S<cif>`. Measure all sources (ANI, posturi, ROePAS, Registrul) before and after. Not built.
-- [ ] Run `transparenta_compare.py` (step 11 of `pipeline.md`) after the ANAF list of 01.11.2026. Not run yet.
+- [ ] Run `transparenta_compare.py` (step 11 of `pipeline.md`) after the ANAF list of 01.11.2026. Tried 2026-12-06: `api.transparenta.eu/graphql` answers 404; the API moved (see `external-lookups.md`).
+      Next: find the new endpoint (the API docs of transparenta.eu, or its MCP endpoint `https://transparenta.eu/connect/mcp`), and check whether it needs a key. A key or an account waits for the owner.
+      The build keeps the cache of 2026-11-23. The fetch now writes `<file>.part` and renames it only when complete, so a stop leaves no empty cache (tests: `tests/test_transparenta_compare.py`).
 - [ ] Add source snapshots and a reproducible release manifest. Add refresh rules to the ROePAS detail cache.
       Keep historical names and organizational units distinct from confirmed current legal entities.
 - [ ] Review the 236 records with `match_candidates`. Most are exact-name duplicates in ANAF (two
@@ -417,7 +419,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [x] Owner: approve one attribution block for *Despre*, with the ANAF list, Registrul, ANI, posturi.gov.ro, the maps and the OGL-ROU-1.0 sentence for the SEAP datasets under that licence. Approved and added 2026-11-06, also with ONRC and the MF line.
 - [x] Owner: say which service gave the ANI Kibana exports. Answered 2026-11-06: the author of monitorul.ai gave the owner access to the Kibana. Recorded in `README.md`.
 - [ ] Owner: ask the author of monitorul.ai who runs the Kibana, and whether the project may republish the aggregate counts. No written terms are on record.
-- [ ] `publish_pages.sh`: the live check compares only `generated_at`. A publish that changes only pages has the same value, so the check can pass before the new pages are live. Compare a value that changes with each publish, such as the source commit.
+- [x] (2026-12-06: the site has `version.txt` = source commit + `generated_at`; the live check reads it. Not yet tried on a real publish.) `publish_pages.sh`: the live check compared only `generated_at`. A publish that changes only pages has the same value, so the check can pass before the new pages are live. Compare a value that changes with each publish, such as the source commit.
 - [x] Map layer: both texts named, CC BY-SA 4.0 applied (2026-11-23). Coats of arms: 12 of 42 files matched on Commons (public domain); 30 stay open, see the next item.
 - [ ] Coats of arms: find the origin of the 30 files in `explorer/assets/steme-judete/SOURCES.csv` with `match` = `no certain match` (and compare CV and GL). Option: replace them with the Commons files from the Romanian Wikipedia (owner decision). Owner, 2026-11-23: postponed.
 - [x] Browser check of *Despre*, one county profile and the footer after the licence changes. Done by Opus on the live site,

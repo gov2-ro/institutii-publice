@@ -113,7 +113,7 @@ one orphan commit that `publish_pages.sh` replaces; never edit it by hand. Publi
 `explorer/` or a data rebuild. The script (also in the dry run) runs the unit tests and stops on an uncommitted change in
 `scripts/`, `curation/`, `explorer/` or `institutii.csv`. It also stops if `dataset.build_hash` in `metadata.json` differs from
 the hash of `scripts/consolidate.py` and `curation/*.csv` at `HEAD`. The hash depends on the content, so you can build before or after the commit. The files of the build must equal the committed files.
-After a push it polls the live `metadata.json` for 3 minutes and warns, without failing, if it does not match.
+After a push it polls the live `version.txt` (source commit and `generated_at`) for 3 minutes and warns, without failing, if it does not match.
 
 Git: `.gitignore` excludes `data/*` except `data/consolidated/institutii.csv`, so the source inputs
 (`data/roepas/`, `data/declaratii-integritate/`) and the full outputs are local only.

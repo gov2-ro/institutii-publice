@@ -71,9 +71,11 @@ def post(limit, offset):
 
 
 def fetch(limit, path):
-    """Fetch all pages. Save the raw responses, one per line."""
+    """Fetch all pages. Save the raw responses, one per line. The pages go to `<path>.part`; only a complete fetch
+    renames it to `path`. A STOP leaves no `entities-*.jsonl`, because `consolidate.py` reads the newest one."""
     offset, requests, t0 = 0, 0, time.time()
-    with open(path, "w", encoding="utf-8") as out:
+    part = path + ".part"
+    with open(part, "w", encoding="utf-8") as out:
         while True:
             if requests:
                 time.sleep(PAUSE)
@@ -88,6 +90,7 @@ def fetch(limit, path):
             if not conn["pageInfo"].get("hasNextPage") or n == 0:
                 break
             offset += n  # the server may cap the page below `limit`
+    os.replace(part, path)
     print(f"requests: {requests}, limit: {limit}, seconds: {time.time() - t0:.0f}", file=sys.stderr)
 
 
