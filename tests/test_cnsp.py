@@ -88,6 +88,23 @@ class Cnsp(unittest.TestCase):
         c.link_cnsp_records(L, review, recs)
         self.assertEqual(([r.get("cnsp_ids") for r in recs], len(review)), ([None, None], 1))
 
+    def test_last_pass_takes_the_one_record_with_a_cif(self):
+        recs = [{"id": "A7", "name": "Laborator Vin Valea", "county": "Prahova", "cif": "7", "aliases": ["Laborator Vin"],
+                 "parents": [{"cif": "1", "name": "Ministerul Agriculturii"}]},
+                {"id": "D8", "name": "Laborator Vin", "county": "Dolj", "aliases": []}]
+        review = [(cn(1, "Laborator Vin", parent="Ministerul Agriculturii"), "no candidate", [])]
+        c.link_cnsp_records(L, review, recs)
+        self.assertEqual(([r.get("cnsp_ids") for r in recs], review), ([["1"], None], []))
+
+    def test_last_pass_keeps_a_tie_when_the_parent_differs(self):
+        recs = [{"id": "A9", "name": "MAI Casa de Pensii", "county": "Bucuresti", "cif": "9", "aliases": ["Casa de Pensii"],
+                 "parents": [{"cif": "2", "name": "Ministerul Afacerilor Interne"}]},
+                {"id": "D3", "name": "Casa de Pensii", "county": "Gorj", "aliases": []}]
+        review = [(cn(1, "Casa de Pensii", parent="Ministerul Apararii Nationale"), "no candidate", [])]
+        c.link_cnsp_records(L, review, recs)
+        self.assertEqual([r.get("cnsp_ids") for r in recs], [None, None])
+        self.assertEqual([(why, [x["cif"] for x in cd]) for _, why, cd in review], [("tie in last pass", ["9", "D3"])])
+
     def test_tie_is_not_linked(self):
         links, review = c.link_cnsp_rows(L, [cn(10, "Garda Nationala de Mediu")])
         self.assertEqual((dict(links), [(r["id"], why) for r, why, _ in review]), ({}, [("10", "tie")]))

@@ -520,7 +520,11 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       `Casa de pensii sectorială` would also move 635 ambiguous ANI declarations from the MAI body A4420490); 2363 (a CNSP typo
       "Infrstructurii"; no typo alias in the master); 2384 (MApN transfusion centre: no record); 2636 (student house Reșița: no
       record); 2348 APIA (three records with the bare name); 2820 (a directorate of IGJR, a subunit); umbrella rows 2417, 2796, 2344, 2476.
-      Open: the 142 `no candidate` rows are not reviewed yet.
+      Second pass (v0.100.0): 28 aliases from the `no candidate` rows; the last pass takes the one record with a CIF (parent check).
+      Queue 123 rows; 445 ids link. Open: 107 `no candidate` rows (mostly INCD institutes with no record, ministry departments,
+      and umbrella rows); duplicate pairs seen: R11061187 / P `spitalul-universitar-de-urgenta-militar-central-drcarol-davila-bucuresti`,
+      R11072715 / P `spitalul-clinic-militar-de-urgenta-regina-maria-brasov`, R11061217 / P `...-dr-alexandru-augustin-sibiu`,
+      G10324 / S13649019 (DRP), D1caf90fc / S27493318 (Centrul National SIS). G10081 APM Ilfov has the county Bucuresti.
 - [ ] G10598 (`INSTITUTUL NATIONAL DE CERCETARE - DEZVOLTARE PENTRU PROTECTIA MEDIULUI - I.C.I.M.`, Registrul) and S27282590
       (INCDPM, SEAP CUI 27282590) look like one body (ICIM is the former name). Check the CUI, then add a `merges.csv` row.
 

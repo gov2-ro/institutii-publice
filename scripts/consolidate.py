@@ -1158,11 +1158,19 @@ def add_cnsp_aliases(rec, names):
         rec["aliases"] = sorted({*rec.get("aliases", []), *new})
 
 
+def cnsp_parent_agrees(rec, parent_name):
+    """...unless the record has a parent and no parent name folds to the CNSP parent name: CNSP 2826 "Casa de pensii
+    sectorială" (parent MApN) is not A4420490, the MAI body. A record with no parent, or a CNSP row with no parent, agrees."""
+    names = {fold(p["name"]) for p in rec.get("parents", [])}
+    return not names or not fold(parent_name or "") or fold(parent_name) in names
+
+
 def link_cnsp_records(linker, review, records):
     """The last CNSP pass, after all merges. A row of `review` with the reason `no candidate`, `weak candidate` or `tokens in
     default county` links to the one record whose folded name (an ANAF record, or any record in a given county; else folded name or alias) equals the folded CNSP name (prefix removed): in
     the CNSP county when the name or the parent name gives one, else among all records. Tier `record`. Changes `records` and
-    `review` (the linked rows leave it). -> Counter of the record kinds (first letter of the id)."""
+    `review` (the linked rows leave it). Several records: the one with a CIF wins when its parent agrees (`cnsp_parent_agrees`);
+    else the row stays with the reason `tie in last pass`. -> Counter of the record kinds (first letter of the id)."""
     named, index = defaultdict(set), defaultdict(set)
     by_id = {r["id"]: r for r in records}
     for r in records:
@@ -1184,8 +1192,12 @@ def link_cnsp_records(linker, review, records):
         ids = [i for i in here(named.get(fold(name), ())) if given or i.startswith("A")]
         if len(ids) != 1:
             ids = here(index.get(fold(name), ()))
+        if len(ids) > 1:                             # one record with a CIF beats records with none (ciulei, v0.99.0)...
+            cif = [i for i in ids if by_id[i].get("cif")]
+            ids = cif if len(cif) == 1 and cnsp_parent_agrees(by_id[cif[0]], row.get("parent_name")) else ids
         if len(ids) != 1:
-            keep.append(item)
+            keep.append((row, "tie in last pass", [{"cif": by_id[i].get("cif") or i, "tier": "record"} for i in sorted(ids)])
+                        if len(ids) > 1 else item)
             continue
         rec = by_id[ids[0]]
         rec["cnsp_ids"] = sorted({*rec.get("cnsp_ids", []), row["id"]}, key=int)
@@ -2883,8 +2895,8 @@ def write_posturi_review(path, records, by_cif):
 
 
 def write_cnsp_review(path, review):
-    """The queue of CNSP rows with no link: id, name, reason (placeholder, tie, weak candidate, no candidate), the candidate
-    CIFs and the tier of the best candidate. A person or an agent reads it; nothing reads it back."""
+    """The queue of CNSP rows with no link: id, name, reason (placeholder, tie, tie in last pass, weak candidate, no candidate), the candidate
+    CIFs (a record id for a record with no CIF) and the tier of the best candidate. A person or an agent reads it; nothing reads it back."""
     rows = [{"id": r["id"], "name": r["name"], "reason": why, "candidate_cifs": " | ".join(c["cif"] for c in cands),
              "candidate_tier": cands[0]["tier"] if cands else ""} for r, why, cands in review]
     rows.sort(key=lambda x: (x["reason"], int(x["id"])))

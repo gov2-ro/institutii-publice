@@ -1,5 +1,31 @@
 # Activity log
 
+## 2026-12-06 — Night: CNSP review queue, second pass; regression fix of v0.99.0 (Opus)
+
+**Done**
+- 28 reviewed aliases from the `no candidate` rows: the CNSP short form of an INCD institute, a military academy, school or
+  college, a state company without "SA", a regie, a ROePAS name without its ministry prefix. Each basis names the CNSP id.
+- Regression of v0.99.0 (found by ciulei): 2349, 2357 and 2371 lost their link, because the name-first rule skipped a record with
+  no county and the name-or-alias step then found two records. Fix in `link_cnsp_records`: of several records, the one with a CIF
+  wins when it has no parent or a parent whose name folds to the CNSP parent name (`cnsp_parent_agrees`). Else the reason is
+  `tie in last pass` (was `no candidate`), with the record ids as candidates. Two tests.
+
+**Measured** (against the build of v0.99.0)
+- Linked CNSP ids 412 → 445; queue 156 → 123 rows (no candidate 142 → 107; tie in last pass 3: 2354 the 16 seed inspectorates,
+  2616 the 42 DEPABD offices, 2826 the pension house).
+- 2349 → A16557041, 2357 → A4283511, 2371 → R11062162 (the records with a CIF). 2574 → S13649019 and 2611 → S27493318 (CIF over a
+  G or D duplicate). 2826 stays a tie: the record with a CIF, A4420490, has the parent MAI; CNSP names MApN.
+- R11070553 (ROePAS, Academia Navală) now merges into A4515484 by the new alias: 28,270 → 28,269 records; A4515484 gains website,
+  email and phone. Tests 210 OK; `determinism.sh` OK.
+
+**Hard**
+- The alias "Centrul de Medicina Navala" on A10924181 stopped the build: the posturi id `Pcentrul-de-medicina-navala-constanta`,
+  absorbed since v0.69.0, became a record again. Row removed; 2412 stays open.
+
+**Decided**
+- The CIF rule of ciulei, with a parent check. Without the check, 2826 (parent MApN) would link to the MAI body. Cost: a ministry
+  renamed since the ANAF list makes a tie, not a link; that is the safe side.
+
 ## 2026-12-06 — Night: CNSP review queue, first pass (Opus)
 
 **Done**
