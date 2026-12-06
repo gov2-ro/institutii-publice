@@ -1,5 +1,35 @@
 # Activity log
 
+## 2026-12-06 — Night: CNSP review queue, first pass (Opus)
+
+**Done**
+- Reviewed the 28 rows of `cnsp-review.csv` that have a candidate. 18 reviewed rows in `curation/aliases.csv` (kinds `full_name`,
+  `short_name`, `former_name`; the basis names the CNSP id): CENAFER, the logistics school "Gheorghe Lazăr", CS Chimia Râmnicu Vâlcea,
+  Garda Forestieră Rm. Vâlcea, 5 county sport directorates by the older name "pentru Sport și Tineret", ASAS, BCU Cluj,
+  CCS Petroșani, CSM Deva, INCDPM (an S record), two military schools (P, R) and two military colleges (R).
+- `link_cnsp_records` (the last CNSP pass) prefers a record whose own name folds equal, when the county is given or the record is
+  an ANAF record; else it uses the name or an alias, as before. Two tests in `tests/test_cnsp.py`.
+- `check_aliases` moved after the SEAP and transparenta.eu steps, so an alias may name an `S` or `T` id.
+
+**Measured** (against the build of v0.96.0)
+- Linked CNSP ids 387 → 412; queue 181 → 156 rows (no candidate 144 → 142, weak 21 → 5, tokens in default county 6 → 3).
+- 25 records gain a CNSP id; no record added or removed. Other changes: A43442669 `link_roepas` tokens → exact, A2541223
+  `link_declaratii` same_name → exact (both from the new aliases). Tests 206 OK; `determinism.sh` OK.
+
+**Hard**
+- CNSP 2645 (CCS Timișoara) did not link although A2490880 has the same name: SEAP gives A5485594 (CCS Pitești) the alias
+  "CASA DE CULTURA A STUDENTILOR TIMISOARA", so the last pass saw a tie. Hence the name-first rule.
+- Wrong turn 1: name-first for every record linked CNSP 2826 "Casa de pensii sectorială" (parent MApN) to Dc6212a0f, a bare ANI
+  name in Gorj. Hence the limit to a given county or an ANAF record. The limit also links 5 railway hospitals (2368, 2381, 2383, 2662, 2663).
+- Wrong turn 2: an alias `Casa de pensii sectorială` on A28735088 (MApN) linked 2826, but it also moved 635 ANI declarations of the
+  bare name from A4420490 (MAI) and absorbed Dc6212a0f. Removed; 2826 stays open.
+
+**Decided**
+- A CNSP typo (2363 "Infrstructurii") gets no alias: `aliases.csv` is a master for other projects. Cost: one row stays unlinked.
+- Umbrella rows (BCU of four cities, Garda Forestieră Națională "și cele 9 Gărzi", generic county directorates) and subunits
+  (a directorate of IGJR) stay unlinked, as for tipizatul.eu.
+- Assumed, not checked at a source: the 5 sport directorates had the name "pentru Sport și Tineret" before (CNSP still uses it; the CIFs date from 2010).
+
 ## 2026-12-06 — Night: transparenta.eu API moved; fetch stop fix; live check by version.txt (Opus)
 
 **Done**

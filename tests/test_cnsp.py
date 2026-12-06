@@ -81,6 +81,13 @@ class Cnsp(unittest.TestCase):
         c.link_cnsp_records(L, review, recs)
         self.assertEqual([(r["id"], r.get("cnsp_ids")) for r in recs], [("A1", None), ("A2", ["1"])])
 
+    def test_last_pass_ignores_a_bare_name_of_a_source_record_with_no_county(self):
+        recs = [{"id": "A1", "name": "M.A.I. Casa de Pensii", "county": "Bucuresti", "aliases": ["Casa de Pensii"]},
+                {"id": "D2", "name": "Casa de Pensii", "county": "Gorj", "aliases": []}]
+        review = [(cn(1, "Casa de Pensii"), "tokens in default county", [])]
+        c.link_cnsp_records(L, review, recs)
+        self.assertEqual(([r.get("cnsp_ids") for r in recs], len(review)), ([None, None], 1))
+
     def test_tie_is_not_linked(self):
         links, review = c.link_cnsp_rows(L, [cn(10, "Garda Nationala de Mediu")])
         self.assertEqual((dict(links), [(r["id"], why) for r, why, _ in review]), ({}, [("10", "tie")]))

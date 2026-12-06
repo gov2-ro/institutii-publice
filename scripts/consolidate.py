@@ -1160,7 +1160,7 @@ def add_cnsp_aliases(rec, names):
 
 def link_cnsp_records(linker, review, records):
     """The last CNSP pass, after all merges. A row of `review` with the reason `no candidate`, `weak candidate` or `tokens in
-    default county` links to the one record whose folded name (else folded name or alias) equals the folded CNSP name (prefix removed): in
+    default county` links to the one record whose folded name (an ANAF record, or any record in a given county; else folded name or alias) equals the folded CNSP name (prefix removed): in
     the CNSP county when the name or the parent name gives one, else among all records. Tier `record`. Changes `records` and
     `review` (the linked rows leave it). -> Counter of the record kinds (first letter of the id)."""
     named, index = defaultdict(set), defaultdict(set)
@@ -1179,7 +1179,9 @@ def link_cnsp_records(linker, review, records):
         name = cnsp_link_name(row["name"])
         county, given = cnsp_county(linker, name, row.get("parent_name"))
         here = lambda pool: [i for i in pool if not given or fold(by_id[i]["county"] or "") == county]
-        ids = here(named.get(fold(name), ()))        # a record name beats an alias: SEAP gives A5485594 (Pitesti) a Timisoara name
+        # a record name beats an alias (SEAP gives A5485594, Pitesti, a Timisoara name), but only in a given county or for an
+        # ANAF record: a bare ANI name with an unreliable county (Dc6212a0f "CASA DE PENSII SECTORIALA", Gorj) is not a name
+        ids = [i for i in here(named.get(fold(name), ())) if given or i.startswith("A")]
         if len(ids) != 1:
             ids = here(index.get(fold(name), ()))
         if len(ids) != 1:
@@ -2758,7 +2760,6 @@ def main():
     deferred_merges = []
     merge_stats["curated"] = apply_curated_merges(records, load_curated_merges(), link_trail, deferred_merges)
     merge_stats["sector_names"] = strip_sector_suffix(records)
-    check_aliases(records)
     merge_stats["same_body"] = apply_same_body(records)
     sector_stats = infer_sectors(records)
     sector_stats["unified"] += unified[True]
@@ -2794,6 +2795,7 @@ def main():
                        posturi_slugs={row["slug"] for row in posturi})
     merge_stats["tipizatul"] = apply_curated_tipizatul(records, load_curated_tipizatul())
     assign_families(records)
+    check_aliases(records)                           # after the SEAP and transparenta.eu records: an alias may name an S or T id
     merge_stats["curated_aliases"] = apply_curated_aliases(records)
     merge_stats["alias_unique"] = unique_aliases(records)
     # Status comes after the families: a county filled from it must not move a record into or out of a family.
