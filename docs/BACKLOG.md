@@ -496,7 +496,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Waits for owner (night of 2026-12-06)
 - [x] Published 2026-12-06 with v0.99.0 (owner yes). Was: publish v0.96.0 (main 61a89ef, the SIRUTA rebuild with the core-assets aliases) to org.gov2.ro. It codes 332 more records and fixes 1 wrong code. Tests and the determinism check pass. Question relayed by Zeus on 2026-12-06. After the publish, tell ciulei once.
-- [ ] Waits for owner: push and publish v0.100.0 (main dd63eb4, 2 commits after origin). It fixes a regression of v0.99.0 that ciulei found
+- [x] Pushed and published 2026-12-06 (4bf07db, live check passed, 28,269 records). Was: push and publish v0.100.0 (main dd63eb4, 2 commits after origin). It fixes a regression of v0.99.0 that ciulei found
       (CNSP 2349, 2357, 2371 lost their link) and links 33 more CNSP ids (412 → 445). Tests, determinism and `publish_pages.sh --dry-run` pass.
       The session orgs-local-0412 was blocked by its permission check on 2026-12-06; pax says yes in either session. After the publish, tell ciulei once.
 
