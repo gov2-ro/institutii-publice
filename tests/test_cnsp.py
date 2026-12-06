@@ -74,6 +74,13 @@ class Cnsp(unittest.TestCase):
                          [("R1", ["1"], "record"), ("G2", ["2"], "record"), ("G5", ["4"], "record")])
         self.assertEqual(sorted(r["id"] for r, _, _ in review), ["3", "5", "6"])
 
+    def test_last_pass_prefers_a_record_name_to_an_alias(self):
+        recs = [{"id": "A1", "name": "Casa Studentilor", "county": "Arges", "aliases": ["Casa Studentilor Timisoara"]},
+                {"id": "A2", "name": "Casa Studentilor Timisoara", "county": "Timis", "aliases": []}]
+        review = [(cn(1, "Casa Studentilor Timisoara"), "tokens in default county", [])]
+        c.link_cnsp_records(L, review, recs)
+        self.assertEqual([(r["id"], r.get("cnsp_ids")) for r in recs], [("A1", None), ("A2", ["1"])])
+
     def test_tie_is_not_linked(self):
         links, review = c.link_cnsp_rows(L, [cn(10, "Garda Nationala de Mediu")])
         self.assertEqual((dict(links), [(r["id"], why) for r, why, _ in review]), ({}, [("10", "tie")]))

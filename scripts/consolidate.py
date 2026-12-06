@@ -1160,12 +1160,13 @@ def add_cnsp_aliases(rec, names):
 
 def link_cnsp_records(linker, review, records):
     """The last CNSP pass, after all merges. A row of `review` with the reason `no candidate`, `weak candidate` or `tokens in
-    default county` links to the one record whose folded name or folded alias equals the folded CNSP name (prefix removed): in
+    default county` links to the one record whose folded name (else folded name or alias) equals the folded CNSP name (prefix removed): in
     the CNSP county when the name or the parent name gives one, else among all records. Tier `record`. Changes `records` and
     `review` (the linked rows leave it). -> Counter of the record kinds (first letter of the id)."""
-    index = defaultdict(set)
+    named, index = defaultdict(set), defaultdict(set)
     by_id = {r["id"]: r for r in records}
     for r in records:
+        named[fold(r["name"])].add(r["id"])
         for n in [r["name"], *r.get("aliases", [])]:
             if fold(n):
                 index[fold(n)].add(r["id"])
@@ -1177,7 +1178,10 @@ def link_cnsp_records(linker, review, records):
             continue
         name = cnsp_link_name(row["name"])
         county, given = cnsp_county(linker, name, row.get("parent_name"))
-        ids = [i for i in index.get(fold(name), ()) if not given or fold(by_id[i]["county"] or "") == county]
+        here = lambda pool: [i for i in pool if not given or fold(by_id[i]["county"] or "") == county]
+        ids = here(named.get(fold(name), ()))        # a record name beats an alias: SEAP gives A5485594 (Pitesti) a Timisoara name
+        if len(ids) != 1:
+            ids = here(index.get(fold(name), ()))
         if len(ids) != 1:
             keep.append(item)
             continue
