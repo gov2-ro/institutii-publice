@@ -2004,6 +2004,7 @@
       refreshViewLinks();
       $('menu-status').textContent = S.web || S.review || S.rad || S.srcs.has('nocif') ? ' •' : '';
       results.replaceChildren({ acasa: renderHome, list: renderList, stat: renderStat, fam: renderFamTree, loc: renderLocTree }[S.view](items));
+      window.Pinz && window.Pinz.refresh();                  // Pinz notes: re-anchor after each view render
       syncHash();
     }
 
@@ -2148,6 +2149,11 @@
   load();
 })();
 </script>
+<!-- Pinz notes widget. Major version: @1 (change it here and in the other two pages: index, despre, organizare). data-site and data-root are fixed: a change orphans the visitors' notes. -->
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@1/dist/pinz.js" defer
+  data-site="org"
+  data-root="main"
+  data-email="cancelarie@gov2.ro"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0b9a948bd7674d839e0d37b32ae597eb"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -1,5 +1,22 @@
 # Activity log
 
+## 2026-12-14 — Pinz on org.gov2.ro (Sonnet)
+
+**Done**
+- Added the Pinz script tag (`pinz@1` from jsDelivr, `data-site="org"`, `data-root="main"`, `data-email="cancelarie@gov2.ro"`) before the Cloudflare tag in `explorer/index.html`, `despre.html` and `organizare.html`. These are the only pages. They are static files, with no generator.
+- Added `window.Pinz && window.Pinz.refresh()` in `update()` of `index.html`, after the view render.
+- Added the privacy text of the brief, word for word, to `despre.html` (the sources and method page), before the "Contact" heading. It uses the existing `p.sub` class.
+- No CSP exists, so no change. `<html lang="ro">` exists, so no `data-lang`.
+- Tests: 211 unit tests pass. Browser test on a local server: `Pinz.version` 1.0.1, launcher shows, page note saves and the badge shows 1, `pinz-annotate.js`, three `chunk-*.js` files and `penciled.css` load from cdn.jsdelivr.net with status 200, no console errors, `explorer.reachableRoots()` equals `explorer.expectedRoots()` after a hash change to `#v=stat`.
+
+**Hard**
+- Not tested: element note, highlight toolbar, `pinz-list.js` and `pinz-markers.js` loads (the browser tool did not show them).
+- The Pinz version sits in three static tags, one per page, each with the same comment. One constant is not possible without a build step or a new loader file.
+
+**Decided**
+- `data-site="org"` (fixed by Zeus). `data-root="main"`: each page has exactly one `<main id="main">`, always visible. On `index.html`, all views (acasa, list, stat, fam, loc) render inside it. So the selector is the same on every page and view. Both values are fixed after launch: a change orphans visitor notes.
+- Privacy text on `despre.html`, not on the landing footer: the page already holds the sources and licences.
+
 ## 2026-12-14 — Military employers, Apele Române, CF Cluj: questions of ciulei and Varuna (Opus)
 
 **Done**

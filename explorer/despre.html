@@ -168,6 +168,7 @@
 <p class="sub">Numerele sunt înregistrări din surse, nu entități juridice verificate. Prezența într-o sursă nu arată dacă o instituție este activă sau dacă site-ul ei funcționează.</p>
 <p class="sub">Numărul din ANI numără declarații depuse, nu angajați și nu instituții distincte.</p>
 <div id="ds"><p class="sub" role="status">Se încarcă…</p></div>
+<p class="sub">Pentru notițe și evidențieri, acest site folosește Pinz, încărcat de la jsDelivr (cdn.jsdelivr.net). Ca orice server care trimite fișiere, jsDelivr vede adresa IP a vizitatorului. Notițele rămân în browserul vizitatorului. Ele pleacă doar când vizitatorul le trimite prin e-mail.</p>
 <h2 id="contact">Contact</h2>
 <p>Ai găsit o problemă sau ai o sugestie? Scrie-ne ca <a href="https://github.com/gov2-ro/institutii-publice/issues">problemă pe GitHub</a> sau trimite un e-mail la <a href="mailto:cancelarie@gov2.ro">cancelarie@gov2.ro</a>.</p>
 <h2>Export CSV</h2>
@@ -201,6 +202,11 @@
   }).catch(() => box.replaceChildren(h('p', { class: 'flag', role: 'alert' }, 'Data generării nu a putut fi încărcată.')));
 })();
 </script>
+<!-- Pinz notes widget. Major version: @1 (change it here and in the other two pages: index, despre, organizare). data-site and data-root are fixed: a change orphans the visitors' notes. -->
+<script src="https://cdn.jsdelivr.net/gh/pax/pinz@1/dist/pinz.js" defer
+  data-site="org"
+  data-root="main"
+  data-email="cancelarie@gov2.ro"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0b9a948bd7674d839e0d37b32ae597eb"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

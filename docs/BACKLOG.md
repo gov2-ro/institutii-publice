@@ -8,7 +8,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Pinz notes widget (owner request, 2026-12-08)
 
-- [ ] Install Pinz from jsDelivr (`@1`), `data-site="org"`, and add the privacy text. Brief: `docs/briefs/2026-12-08-zeus-pinz-cdn.md` (from Zeus). Report to the Zeus session.
+- [x] Install Pinz from jsDelivr (`@1`), `data-site="org"`, and add the privacy text. Brief: `docs/briefs/2026-12-08-zeus-pinz-cdn.md` (from Zeus). Report to the Zeus session. Done locally 2026-12-14: tag on 3 pages, `data-root="main"`, text in `despre.html`. Waits for owner: push and publish.
 
 ## summary.json for the gov2.ro dashboard (brief: briefs/2026-12-06-summary-json.md)
 - [x] `summary.json`: total, categories with explorer filter URL, counties, sources, `linked_posturi`. Built by `write_explorer_data`
