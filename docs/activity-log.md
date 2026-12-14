@@ -27,6 +27,30 @@ CF Cluj: 4 slugs, 26 postings, all linked. (First reported as 924 and 6,447: my 
 - The Bălțătești sanatorium = UM 02275: assumed (only MApN body in Bălțătești); no source names both.
 - Left open: UM 01612 and UM 01039 (candidates in another county), ANI fiscal sub-registrations of the ABAs. See the backlog.
 
+## 2026-12-06 — summary.json for the gov2.ro dashboard (Sonnet)
+
+**Done**
+- `summary_block(meta, rows)` and `write_summary` in `consolidate.py`; `write_explorer_data` writes `data/consolidated/summary.json`.
+  `consolidate.py --summary-only [SRC_DIR [OUT_DIR]]` builds it from existing `metadata.json` + `rows.json`, with no rebuild.
+  `publish_pages.sh` requires and copies the file. One unit test (`SummaryBlock`); 211 tests OK.
+- Run on the committed-state data (generated_at 2026-12-06T00:46:52Z): 5202 bytes; total 28,269; 17 categories; 42 counties; `linked_posturi` 5483.
+
+**Measured** (live https://org.gov2.ro/ metadata.json and rows.json, same `generated_at`): total 28,269; Educație 10,750; Administrație locală 3,966; Altele 1,818; every category equals the live count. Counties sum 27,758 (511 rows have no county).
+
+**Decided**
+- Category URL: `https://org.gov2.ro/#cat=<name>`. The explorer reads filters from the hash (`HASH_KEYS`), not the query string.
+- County `key` is the plate code (`B`, `CJ`; the explorer's `COD` table, copied); `label` is the explorer's ASCII name. Cost: no diacritics.
+- `categories` sorted by count, so `Altele` is third (the explorer puts it last).
+- `linked_posturi` = records with the `posturi` source bit (5483; equals the count with `ps`).
+- The file is generated, not tracked (`data/*` is ignored), like `metadata.json` and `rows.json`.
+
+**Review (Opus, 2026-12-14)**
+- Fix: the counts skip the 386 rows with status radiat or fuzionat (`st` 1 or 2), because the explorer hides them by default.
+  Before the fix, the total and each category `n` did not match the page that its URL opens. Cost of the alternative: a dashboard
+  total 386 higher than the explorer.
+- Build 2026-12-14 (v0.101.1 data): total 27,823; Educație 10,473; Administrație locală 3,966; Altele 1,799; `linked_posturi` 5,460;
+  5,674 bytes.
+
 ## 2026-12-06 — Night: CNSP review queue, second pass; regression fix of v0.99.0 (Opus)
 
 **Done**

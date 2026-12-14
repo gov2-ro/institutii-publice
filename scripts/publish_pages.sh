@@ -1,7 +1,7 @@
 #!/bin/sh
 # Publish the explorer to GitHub Pages (https://org.gov2.ro).
 #
-# The site is the committed explorer/ of HEAD plus the generated data (metadata.json, rows.json, institutii.csv).
+# The site is the committed explorer/ of HEAD plus the generated data (metadata.json, rows.json, summary.json, institutii.csv).
 # In the repo those two are symlinks into the ignored data/consolidated/; this script copies the real files.
 # CI cannot rebuild the data (the inputs stay out of git), so publishing runs from the owner's machine.
 #
@@ -32,7 +32,7 @@ if [ -n "$dirty" ]; then
   echo "$dirty" >&2
   exit 1
 fi
-for f in metadata.json rows.json institutii.csv; do
+for f in metadata.json rows.json summary.json institutii.csv; do
   [ -s "data/consolidated/$f" ] || { echo "missing data/consolidated/$f. Run: uv run scripts/consolidate.py" >&2; exit 1; }
 done
 if grep -q '"/Users/\|"/home/' data/consolidated/metadata.json; then
@@ -72,7 +72,7 @@ fi
 git archive HEAD explorer | tar -x -C "$site" --strip-components 1
 git show HEAD:NOTICE > "$site/NOTICE.txt"   # the licence notice, served as text: https://org.gov2.ro/NOTICE.txt
 rm -f "$site/metadata.json" "$site/rows.json"
-cp data/consolidated/metadata.json data/consolidated/rows.json data/consolidated/institutii.csv "$site/"
+cp data/consolidated/metadata.json data/consolidated/rows.json data/consolidated/institutii.csv data/consolidated/summary.json "$site/"
 echo "$DOMAIN" > "$site/CNAME"
 touch "$site/.nojekyll"
 

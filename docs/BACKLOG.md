@@ -2,6 +2,22 @@
 
 Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the reason).
 
+## Visitor lines in `docs/RELEASES.md` (owner request, 2026-12-09)
+
+- [ ] Write one `Vizitatori:` line in Romanian for each release that a visitor sees, and backfill from 2026-12-01. gov2.ro collects the lines for the gov2 changelog. Brief: `docs/briefs/2026-12-09-zeus-release-lines.md` (from Zeus, not committed yet; commit it with the work). Report to the Zeus session.
+
+## Pinz notes widget (owner request, 2026-12-08)
+
+- [ ] Install Pinz from jsDelivr (`@1`), `data-site="org"`, and add the privacy text. Brief: `docs/briefs/2026-12-08-zeus-pinz-cdn.md` (from Zeus, not committed yet; commit it with the work). Report to the Zeus session.
+
+## summary.json for the gov2.ro dashboard (brief: briefs/2026-12-06-summary-json.md)
+- [x] `summary.json`: total, categories with explorer filter URL, counties, sources, `linked_posturi`. Built by `write_explorer_data`
+      (`summary_block`); `uv run scripts/consolidate.py --summary-only [SRC_DIR [OUT_DIR]]` builds it from existing `metadata.json` + `rows.json`.
+      `publish_pages.sh` copies it. Not published: it goes live with the next rebuild and publish.
+- [x] Reviewed by Opus 2026-12-14; the counts now skip the rows with `st` 1 or 2, as the explorer does by default (owner yes: commit,
+      push, publish).
+- [ ] County labels in `summary.json` are the explorer's ASCII names ("Bucuresti"). Add diacritics if the dashboard needs them.
+
 ## Implementation handoff
 - [x] Data correctness and dense explorer, version 1 (built and accepted 2026-10-25):
       [spec](specs/explorer-quality-v1.md), [implementation brief](briefs/explorer-quality-v1.md).

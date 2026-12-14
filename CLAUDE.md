@@ -106,7 +106,7 @@ Inputs -> `scripts/consolidate.py` -> `data/consolidated/`:
 
 Outputs: `institutii.json`, `institutii.csv` (the only consolidated file tracked in git), and the explorer's
 `metadata.json` + `rows.json`. `explorer/metadata.json` and `explorer/rows.json` are symlinks into
-`data/consolidated/`. `data/consolidated/explorer-data.js` is a stale leftover of an older format; nothing reads it.
+`data/consolidated/`. `data/consolidated/summary.json` (counts for the gov2.ro home page; published at https://org.gov2.ro/summary.json; `consolidate.py --summary-only` rebuilds it from the two files). `data/consolidated/explorer-data.js` is a stale leftover of an older format; nothing reads it.
 
 Publishing: GitHub Pages serves the `gh-pages` branch at https://org.gov2.ro (DNS on Cloudflare). The branch is
 one orphan commit that `publish_pages.sh` replaces; never edit it by hand. Publish after a committed change to

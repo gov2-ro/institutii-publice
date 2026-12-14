@@ -807,5 +807,20 @@ class SourcesBlock(unittest.TestCase):
         self.assertIn("CC BY-SA 4.0", got["maps"]["licence"])
 
 
+class SummaryBlock(unittest.TestCase):
+    """summary.json for gov2.ro: counts from the compact explorer data; category URL is the explorer's hash filter."""
+
+    def test_counts_and_urls(self):
+        meta = {"categories": ["Educație", "Altele"], "counties": ["Bucuresti", "Cluj"],
+                "dataset": {"generated_at": "2026-12-06T02:46:52+02:00"}, "sources": [{"id": "anaf", "name": "ANAF", "copy_date": "2026-11-01"}]}
+        rows = [{"c": 1, "s": 1, "k": 0}, {"c": 0, "s": 17, "k": 1}, {"c": 0, "s": 16}, {"c": 0, "s": 16, "k": 1, "st": 1}]
+        got = c.summary_block(meta, rows)
+        self.assertEqual((got["total"], got["linked_posturi"], got["generated_at"]), (3, 2, "2026-12-06T00:46:52Z"))
+        self.assertEqual([(x["label"], x["n"]) for x in got["categories"]], [("Educație", 2), ("Altele", 1)])
+        self.assertEqual(got["categories"][0]["url"], "https://org.gov2.ro/#cat=Educa%C8%9Bie")
+        self.assertEqual([(x["key"], x["n"]) for x in got["counties"]], [("B", 1), ("CJ", 1)])
+        self.assertEqual(got["sources"], [{"key": "anaf", "label": "ANAF", "copy_date": "2026-11-01"}])
+
+
 if __name__ == "__main__":
     unittest.main()

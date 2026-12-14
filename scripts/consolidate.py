@@ -65,6 +65,7 @@ import unicodedata
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from pathlib import Path
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent.parent
 # The ANAF list as data.gov.ro publishes it. A new list changes this line, so build_hash changes too.
@@ -3061,6 +3062,48 @@ def write_explorer_data(out_dir, records):
             "dataset": dataset_block(), "sources": sources_block(), "licence_note": LICENCE_NOTE}
     (out_dir / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     (out_dir / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_summary(out_dir, meta, rows)
+
+
+SITE_URL = "https://org.gov2.ro/"
+# County plate codes, as the explorer's COD table (explorer/index.html); the summary key of a county.
+COUNTY_CODE = {"Alba": "AB", "Arad": "AR", "Arges": "AG", "Bacau": "BC", "Bihor": "BH", "Bistrita Nasaud": "BN", "Botosani": "BT",
+               "Braila": "BR", "Brasov": "BV", "Bucuresti": "B", "Buzau": "BZ", "Calarasi": "CL", "Caras Severin": "CS", "Cluj": "CJ",
+               "Constanta": "CT", "Covasna": "CV", "Dambovita": "DB", "Dolj": "DJ", "Galati": "GL", "Giurgiu": "GR", "Gorj": "GJ",
+               "Harghita": "HR", "Hunedoara": "HD", "Ialomita": "IL", "Iasi": "IS", "Ilfov": "IF", "Maramures": "MM", "Mehedinti": "MH",
+               "Mures": "MS", "Neamt": "NT", "Olt": "OT", "Prahova": "PH", "Salaj": "SJ", "Satu Mare": "SM", "Sibiu": "SB",
+               "Suceava": "SV", "Teleorman": "TR", "Timis": "TM", "Tulcea": "TL", "Valcea": "VL", "Vaslui": "VS", "Vrancea": "VN"}
+
+
+def summary_block(meta, rows):
+    """summary.json for the home page of gov2.ro (schema 1), from the explorer data (metadata.json dict, rows.json list).
+    Counts only; names are the explorer's own. A category URL is the explorer's hash filter (#cat=<name>).
+    Rows with status radiat or fuzionat (`st` 1 or 2) are not counted: the explorer hides them by default."""
+    rows = [r for r in rows if r.get("st") not in (1, 2)]
+    cats, counties = meta["categories"], meta["counties"]
+    by_cat, by_county = Counter(r["c"] for r in rows), Counter(r["k"] for r in rows if "k" in r)
+    when = meta["dataset"]["generated_at"]
+    when = datetime.datetime.fromisoformat(when).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "schema": 1, "generated_at": when, "site": SITE_URL, "total": len(rows),
+        "categories": [{"key": cats[i], "label": cats[i], "n": n, "url": SITE_URL + "#" + urlencode({"cat": cats[i]})}
+                       for i, n in sorted(by_cat.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "counties": [{"key": COUNTY_CODE.get(counties[i], counties[i]), "label": counties[i], "n": n}
+                     for i, n in sorted(by_county.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "sources": [{"key": s["id"], "label": s["name"], "copy_date": s["copy_date"]} for s in meta["sources"]],
+        "linked_posturi": sum(1 for r in rows if r["s"] & SRC_BIT["posturi"]),
+    }
+
+
+def write_summary(out_dir, meta, rows):
+    (out_dir / "summary.json").write_text(json.dumps(summary_block(meta, rows), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def summary_from_files(src_dir, out_dir):
+    """Build summary.json from metadata.json and rows.json that exist already (no rebuild of the data)."""
+    src_dir = Path(src_dir)
+    write_summary(Path(out_dir), json.loads((src_dir / "metadata.json").read_text(encoding="utf-8")),
+                  json.loads((src_dir / "rows.json").read_text(encoding="utf-8")))
 
 
 def report(records, anaf, links, standalone, declaratii, aggregate, merge_stats, sector_stats, curation_stats,
@@ -3147,4 +3190,8 @@ def report_posturi(records, links, standalone, posturi, review):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--summary-only"]:      # --summary-only [SRC_DIR [OUT_DIR]]: only summary.json, from existing explorer data
+        src = sys.argv[2] if len(sys.argv) > 2 else OUT_DIR
+        summary_from_files(src, sys.argv[3] if len(sys.argv) > 3 else src)
+    else:
+        main()
