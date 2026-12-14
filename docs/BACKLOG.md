@@ -4,7 +4,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Visitor lines in `docs/RELEASES.md` (owner request, 2026-12-09)
 
-- [ ] At the next publish, add the entries of v0.103.0 (Pinz) and v0.104.0 to `docs/RELEASES.md`, with a visitor line for Pinz.
+- [ ] At the next publish, add the entries of v0.103.0 (Pinz) and v0.104.0 to `docs/RELEASES.md`, with a visitor line for Pinz. On the live site, check the Pinz element note and the highlight toolbar (not checked yet; Zeus asked).
 
 - [x] (2026-12-14: `docs/RELEASES.md`, 32 entries from v0.81.0, 10 visitor lines; rule in CLAUDE.md.) Write one `Vizitatori:` line in Romanian for each release that a visitor sees, and backfill from 2026-12-01. gov2.ro collects the lines for the gov2 changelog. Brief: `docs/briefs/2026-12-09-zeus-release-lines.md` (from Zeus). Report to the Zeus session.
 
