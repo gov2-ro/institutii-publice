@@ -525,6 +525,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 - [x] Pushed and published 2026-12-06 (4bf07db, live check passed, 28,269 records). Was: push and publish v0.100.0 (main dd63eb4, 2 commits after origin). It fixes a regression of v0.99.0 that ciulei found
       (CNSP 2349, 2357, 2371 lost their link) and links 33 more CNSP ids (412 → 445). Tests, determinism and `publish_pages.sh --dry-run` pass.
       The session orgs-local-0412 was blocked by its permission check on 2026-12-06; pax says yes in either session. After the publish, tell ciulei once.
+- [x] Pushed and published 2026-12-14 (owner yes): v0.101.0 (military, Apele Române, CF Cluj curation), v0.101.1, v0.102.0 (`summary.json`). Live check passed at 876002f, 28,209 records; https://org.gov2.ro/summary.json serves total 27,823. Ciulei told to refresh (XW-02).
 
 ## Inbox from ciulei
 <!-- ciulei:posturi-unmatched -->
