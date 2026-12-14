@@ -1,5 +1,32 @@
 # Activity log
 
+## 2026-12-14 — Military employers, Apele Române, CF Cluj: questions of ciulei and Varuna (Opus)
+
+**Done**
+- 89 rows in `curation/merges.csv` (57 `merge`, 32 `parent`) and 2 rows in `curation/aliases.csv`. One alias row moved from
+  `R11041874` to its survivor `A2843353`.
+- Military (posturi category "Unități militare", 252 slugs): 14 hospitals, colleges and units merge into the ANAF record of their
+  unit number (CUI from SEAP: Carol Davila = A4364594 UM 02482, Papilian = A5399442 UM 02454, Odobleja = A5002185 UM 02590,
+  CN Militar Breaza = A2843353 UM 02525, UM 02546 = A36487188 CZSO Constanța, Bălțătești sanatorium = A6247787 UM 02275).
+  Others merge into their `R`, `D` or `S` record.
+- CF Cluj: alias `SPITALUL CLINIC CF CLUJ-NAPOCA` on A4288349 (ANAF: `... CAI FERATE ...`); G14609 and one P record merge into it.
+- Apele Române: ABA Mureș has a record (A18234918); the ANAF name has the ANAR prefix, so no tier matched. Alias added.
+  The SGA records (G, D, P; 32 counties) merge into one record for each county, with the ABA as parent (kind `parent`).
+- Build: 28,269 → 28,209 records. 211 tests OK. The determinism check passes.
+
+**Measured** (crosswalk slugs of ciulei 85b2eab, before → after): all slugs unmatched 977 → 924, linked 6,425 → 6,447,
+linked_no_cif 228 → 259. Military: unmatched 54 → 23 slugs (126 → 35 postings). Water: unmatched 29 → 9 (106 → 24 postings).
+CF Cluj: 4 slugs, 26 postings, all linked.
+
+**Decided**
+- Military bodies are in scope: they are public institutions. No `out_of_scope` status for ciulei. Cost of the alternative: a
+  contract change in ciulei and 384 postings hidden.
+- An SGA is a sub-unit of its ABA, not the same body: kind `parent`, not `merge`. Evidence: SEAP lists no SGA with a CUI of its own.
+  Assumed, not read in the law: the SGAs have no legal personality. Cost of a merge: the postings of Brașov would show in Vâlcea.
+- ABA of the SGAs of Giurgiu, Iași, Olt, Bacău, Vâlcea, Caraș-Severin, Brașov: assumed from the ANAR basins; no source name says it.
+- The Bălțătești sanatorium = UM 02275: assumed (only MApN body in Bălțătești); no source names both.
+- Left open: UM 01612 and UM 01039 (candidates in another county), ANI fiscal sub-registrations of the ABAs. See the backlog.
+
 ## 2026-12-06 — Night: CNSP review queue, second pass; regression fix of v0.99.0 (Opus)
 
 **Done**

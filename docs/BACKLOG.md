@@ -351,6 +351,16 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
       the next export removes it.
   - [ ] 29 posturi rows are open because the alias would collide with a D, G, R or S record of the same body. Merge those records into their ANAF records. Separate brief.
   - [ ] 3 posturi rows (Bagdasar - Arseni; Preparandia, two rows) have the same name as the ANAF record but do not link. The cause is unknown.
+  - [x] Questions of ciulei and Varuna (2026-12-14): military employers, Apele Române, CF Cluj. 89 merges.csv rows and 2 aliases;
+        unmatched crosswalk slugs 977 → 924. See the activity log of 2026-12-14.
+  - [ ] 23 military slugs stay unmatched (35 postings): no record or CUI found (Batalionul 26 Infanterie, UM 02218, 02409, 02443, 02540,
+        02629, 02130, Poligonul Babadag ...). UM 01612 (Sibiu) and UM 01039 (Buzău) have candidates in another county: check first.
+  - [ ] Four military hospitals (Sibiu, Iași, Timișoara, Pitești) are `R` records with no CIF. ANAF lists them under a unit number that we
+        do not know. Find the unit numbers, then merge the `R` records into the `A` records.
+  - [ ] ANI records of ABA fiscal sub-registrations (`... ACTIVITATE ECONOMICA`, `CAEN ...`, `ACTIVITATI IMPOZABILE IN SCOPURI DE TVA`,
+        `EXTRABUGETARA`) stay separate from their ABA. Merge them, or decide on a rule for all such sub-registrations.
+  - [ ] SGA records with a `P` id and a parent (Brașov, Alba, Arad, Hunedoara, Mureș, Sibiu) count as `unmatched` in ciulei, which
+        does not read `parent_cifs`. Tell ciulei if this matters; else keep.
 - [ ] DATA-ORG-05 — decide whether linked posturi names become `aliases`. Not now: they carry county suffixes and junk.
 - [ ] Check the posturi badge, filter and employer link of the explorer in a browser. The builder checked only the
       script syntax (`node --check`).
