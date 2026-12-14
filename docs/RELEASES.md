@@ -3,6 +3,9 @@
 One entry for each version tag that reached the live site, newest first. The date is the day of the publish. Several tags can go live in one publish.
 A `Vizitatori` sub-line (one Romanian sentence, at most 25 words) appears only when a visitor sees or can use a change.
 
+- **v0.104.0** (2026-12-14): `docs/RELEASES.md` with the visitor lines since 2026-12-01.
+- **v0.103.0** (2026-12-14): Pinz notes widget from jsDelivr (`@1`) on every page; privacy text on the page "Despre".
+  - Vizitatori: Poți face notițe și evidențieri pe orice pagină; ele rămân în browserul tău până le trimiți prin e-mail.
 - **v0.102.0** (2026-12-14): `summary.json` with the counts for the gov2.ro home page, served at the site root.
 - **v0.101.1** (2026-12-14): correction of the crosswalk counts in the activity log.
 - **v0.101.0** (2026-12-14): curation: military employers, Apele Române SGAs and CF Cluj merge into one record each; 28,269 to 28,209 records.
