@@ -14,9 +14,9 @@
   The SGA records (G, D, P; 32 counties) merge into one record for each county, with the ABA as parent (kind `parent`).
 - Build: 28,269 → 28,209 records. 211 tests OK. The determinism check passes.
 
-**Measured** (crosswalk slugs of ciulei 85b2eab, before → after): all slugs unmatched 977 → 924, linked 6,425 → 6,447,
+**Measured** (crosswalk slugs of ciulei 85b2eab, before → after): all slugs unmatched 977 → 915, linked 6,425 → 6,456,
 linked_no_cif 228 → 259. Military: unmatched 54 → 23 slugs (126 → 35 postings). Water: unmatched 29 → 9 (106 → 24 postings).
-CF Cluj: 4 slugs, 26 postings, all linked.
+CF Cluj: 4 slugs, 26 postings, all linked. (First reported as 924 and 6,447: my script counted 9 P records with a curated CIF as unmatched; ciulei found it.)
 
 **Decided**
 - Military bodies are in scope: they are public institutions. No `out_of_scope` status for ciulei. Cost of the alternative: a

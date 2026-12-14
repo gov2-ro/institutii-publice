@@ -352,7 +352,7 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
   - [ ] 29 posturi rows are open because the alias would collide with a D, G, R or S record of the same body. Merge those records into their ANAF records. Separate brief.
   - [ ] 3 posturi rows (Bagdasar - Arseni; Preparandia, two rows) have the same name as the ANAF record but do not link. The cause is unknown.
   - [x] Questions of ciulei and Varuna (2026-12-14): military employers, Apele Române, CF Cluj. 89 merges.csv rows and 2 aliases;
-        unmatched crosswalk slugs 977 → 924. See the activity log of 2026-12-14.
+        unmatched crosswalk slugs 977 → 915. See the activity log of 2026-12-14.
   - [ ] 23 military slugs stay unmatched (35 postings): no record or CUI found (Batalionul 26 Infanterie, UM 02218, 02409, 02443, 02540,
         02629, 02130, Poligonul Babadag ...). UM 01612 (Sibiu) and UM 01039 (Buzău) have candidates in another county: check first.
   - [ ] Four military hospitals (Sibiu, Iași, Timișoara, Pitești) are `R` records with no CIF. ANAF lists them under a unit number that we
