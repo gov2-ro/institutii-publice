@@ -4,11 +4,11 @@ Statuses: `[ ]` open, `[~]` in progress, `[x]` done, `[-]` dropped (with the rea
 
 ## Visitor lines in `docs/RELEASES.md` (owner request, 2026-12-09)
 
-- [ ] Write one `Vizitatori:` line in Romanian for each release that a visitor sees, and backfill from 2026-12-01. gov2.ro collects the lines for the gov2 changelog. Brief: `docs/briefs/2026-12-09-zeus-release-lines.md` (from Zeus, not committed yet; commit it with the work). Report to the Zeus session.
+- [ ] Write one `Vizitatori:` line in Romanian for each release that a visitor sees, and backfill from 2026-12-01. gov2.ro collects the lines for the gov2 changelog. Brief: `docs/briefs/2026-12-09-zeus-release-lines.md` (from Zeus). Report to the Zeus session.
 
 ## Pinz notes widget (owner request, 2026-12-08)
 
-- [ ] Install Pinz from jsDelivr (`@1`), `data-site="org"`, and add the privacy text. Brief: `docs/briefs/2026-12-08-zeus-pinz-cdn.md` (from Zeus, not committed yet; commit it with the work). Report to the Zeus session.
+- [ ] Install Pinz from jsDelivr (`@1`), `data-site="org"`, and add the privacy text. Brief: `docs/briefs/2026-12-08-zeus-pinz-cdn.md` (from Zeus). Report to the Zeus session.
 
 ## summary.json for the gov2.ro dashboard (brief: briefs/2026-12-06-summary-json.md)
 - [x] `summary.json`: total, categories with explorer filter URL, counties, sources, `linked_posturi`. Built by `write_explorer_data`
