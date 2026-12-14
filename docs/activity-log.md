@@ -1,5 +1,20 @@
 # Activity log
 
+## 2026-12-14 — Visitor lines in docs/RELEASES.md (Sonnet; Opus review)
+
+**Done**
+- `docs/RELEASES.md`: 32 entries, one for each tag that went live since 2026-12-01 (v0.81.0 to v0.102.0), newest first; 10 `Vizitatori` lines.
+- The rule is in CLAUDE.md, after the version rule (4 lines).
+
+**Measured**
+- Publish days come from the reflog of `origin/gh-pages` ("Publish <source>") and `merge-base --is-ancestor`: 8 publishes, 1 to 5 tags each.
+
+**Decided**
+- The date of an entry is the publish day, not the tag day. A tag does not mean "live": the publish waits for the owner.
+- The entry is written when the tag goes live, in the commit that records the publish. The brief says "in the release commit"; here that commit is not live yet. Reported to Zeus.
+- A change that only the CSV or the search shows (SIRUTA and CNSP columns, aliases) counts for visitors: the site links the CSV.
+- Opus review: 5 lines rewritten (a near-duplicate pair for v0.95.0 and v0.100.0, 2 lines over 25 words, 1 passive, 1 overclaim on v0.101.0); v0.93.0 dated 2026-12-06 (its publish day).
+
 ## 2026-12-14 — Pinz on org.gov2.ro (Sonnet)
 
 **Done**

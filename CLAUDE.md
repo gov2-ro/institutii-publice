@@ -241,3 +241,8 @@ ready", "build accepted"). After each committed chunk, tag it: bump the minor ve
 new work, documentation and spec work included; bump the patch only for a correction. The
 version lives in annotated git tags (`vMAJOR.MINOR.PATCH`).
 Do this without asking, and say when you did.
+
+**Release lines for visitors.** `docs/RELEASES.md` has one entry for each tag that reaches the live site, newest first.
+Add the entry when the tag goes live, in the commit that records the publish. When a visitor of org.gov2.ro sees or can use a change, add the sub-line
+`  - Vizitatori: <one sentence in Romanian>`: at most 25 words, active voice, plain words, no internal names.
+Write no sub-line for docs, tests, refactors or internal data. gov2.ro collects these lines; it writes none.
